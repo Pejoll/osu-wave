@@ -20,7 +20,7 @@ const copy={
     pay:'Перейти к оплате',again:'Изменить сумму',copy:'Скопировать код',sent:'Код скопирован',min:'Минимум',wait:'Ожидаем подтверждения',
     use:'На странице оплаты укажите ту же сумму и валюту. Вставьте этот код в текст сообщения без других слов.',
     manual:'Укажите код в комментарии к переводу. Если поля нет, сообщите мне код, время и сумму в Telegram. Не публикуйте чек и данные карты.',
-    error:'Не удалось связаться с сервисом. Попробуйте позже.',againLogin:'Войдите в osu! ещё раз, чтобы продолжить.',thanks:'Спасибо за поддержку!',check:'Проверить статус',
+    error:'Не удалось связаться с сервисом. Попробуйте позже.',againLogin:'Войдите в osu! ещё раз, чтобы продолжить.',thanks:'Спасибо за поддержку!',active:'Значок Supporter активен',another:'Поддержать ещё раз',extra:'Значок уже активен. Ждём подтверждения нового перевода.',closed:'Заявка больше не активна.',check:'Проверить статус',
     privacy:'Для подтверждения сохраняются ID osu!, сумма, валюта и номер операции. Платёжные данные остаются у выбранного сервиса.'
   },
   en:{
@@ -44,7 +44,7 @@ const copy={
     pay:'Continue to payment',again:'Change amount',copy:'Copy code',sent:'Code copied',min:'Minimum',wait:'Waiting for confirmation',
     use:'Enter the same amount and currency at checkout. Paste this code as the entire text message.',
     manual:'Transfer the amount shown. Include the code as a comment if possible. Otherwise, contact me on Telegram with the code, time and amount. Keep your receipt and card details private.',
-    error:'The service is unavailable. Try again later.',againLogin:'Sign in with osu! again to continue.',thanks:'Thanks for your support!',check:'Check status',
+    error:'The service is unavailable. Try again later.',againLogin:'Sign in with osu! again to continue.',thanks:'Thanks for your support!',active:'Your Supporter badge is active',another:'Support again',extra:'Your badge is active. The new payment is awaiting confirmation.',closed:'This request is no longer active.',check:'Check status',
     privacy:'We store the osu! ID, amount, currency and transaction ID for confirmation. Payment details stay with the payment service.'
   },
   ja:{
@@ -68,7 +68,7 @@ const copy={
     pay:'支払いに進む',again:'金額を変更',copy:'コードをコピー',sent:'コピーしました',min:'最低額',wait:'確認待ち',
     use:'決済画面でも同じ金額と通貨を指定し、メッセージにはこのコードだけを入力してください。',
     manual:'表示金額を振り込み、コメント欄があればコードを記入してください。なければ Telegram でコード、日時、金額をお知らせください。領収書やカード情報を公開しないでください。',
-    error:'サービスに接続できません。後でもう一度お試しください。',againLogin:'もう一度 osu! でログインしてください。',thanks:'ご支援ありがとうございます！',check:'ステータスを確認',
+    error:'サービスに接続できません。後でもう一度お試しください。',againLogin:'もう一度 osu! でログインしてください。',thanks:'ご支援ありがとうございます！',active:'Supporter バッジは有効です',another:'もう一度支援する',extra:'バッジは有効です。新しいお支払いの確認を待っています。',closed:'この申請は終了しました。',check:'ステータスを確認',
     privacy:'確認用に osu! ID、金額、通貨、取引番号を保存します。決済情報は決済サービスで管理されます。'
   }
 }
@@ -127,7 +127,10 @@ function page(lang,icon,telegram,repo){
     <div id="deposit" hidden>${deposit(t)}</div>
     <div id="account">
     <div id="member" hidden><strong id="who"></strong><button id="logout">${t.logout}</button></div>
-    <p id="thank" hidden>${t.thanks}</p>
+    <div id="thank" hidden>
+      <div role="status"><strong>${icon('heart')}${t.active}</strong><p>${t.thanks}</p></div>
+      <button id="another">${t.another}</button>
+    </div>
     <form id="gift">
       <label for="sum">${t.amount}</label>
       <div class="sumLine">

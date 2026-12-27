@@ -63,6 +63,11 @@ body{display:flex;flex-direction:column;min-height:100svh}
 #copy code{font-size:14px;letter-spacing:.02em;overflow-wrap:anywhere}
 #copy span,.verify button,#logout,#notice:not(:empty),#thank{color:var(--pink)}
 #notice:not(:empty),#thank{margin:12px 0}
+#thank{padding:18px 0 6px;border-top:1px solid var(--line)}
+#thank strong{display:flex;align-items:center;gap:9px;color:var(--heading);font-size:clamp(17px,2vw,21px);line-height:1.35;letter-spacing:-.03em}
+#thank .heart{flex:none;width:20px;height:20px;fill:var(--pink);stroke:none}
+#thank p{margin:8px 0 15px}
+#another{color:var(--button);font-weight:750;border-bottom:1px solid var(--stroke)}
 #receipt h3{margin:16px 0;font-size:21px}
 @media(max-height:780px),(max-width:1050px){
   .giving{padding-block:14px;gap:4vw}

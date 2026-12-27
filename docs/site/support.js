@@ -13,6 +13,8 @@
       el(key).setAttribute('aria-pressed',String(key===id))
       el(panel).hidden=key!==id
     }
+    if(id==='named'&&session&&(pending||!revision))check(!pending)
+    else if(id!=='named')clearTimeout(poll)
   }
   const coins=document.querySelectorAll('.coins button')
   const optionFor=c=>Array.from(coins).find(b=>b.textContent===c)
@@ -46,7 +48,7 @@
   const amount=()=>el('sum').value.trim().replace(',','.')
   const money=(n,c)=>new Intl.NumberFormat(lang,{style:'currency',currency:c,minimumFractionDigits:c==='RUB'?0:2}).format(n/100)
   const usdMinimum=Number(el('sum').defaultValue.replace(',','.'))
-  let session=read(key),currency='USD',minimum=usdMinimum,pending,polls=0,checking=false
+  let session=read(key),currency='USD',minimum=usdMinimum,pending,polls=0,checking=false,poll,revision=0
   const notice=text=>el('notice').textContent=text
   function user(){
     el('member').hidden=!session
@@ -62,7 +64,10 @@
     if(session&&route.startsWith('support'))headers.Authorization='Bearer '+session.session
     const response=await fetch(api+route,{method:data?'POST':'GET',headers,credentials:'omit',
       redirect:'error',cache:'no-store',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(15000)})
-    if(response.status===401){session=null;sessionStorage.removeItem(key);user();throw Error('login')}
+    if(response.status===401){
+      if(headers.Authorization!=='Bearer '+session?.session)throw Error('login')
+      session=null;sessionStorage.removeItem(key);user();throw Error('login')
+    }
     if(!response.ok)throw Error('server')
     return response.json()
   }
@@ -97,23 +102,40 @@
     try{
       if(!session)return await login(coin)
       const result=await request('support',{amount:value,currency:coin})
-      if(session===current){el('named').click();order(result.pending);polls=0}
+      if(session===current){order(result.pending);el('named').click()}
     }catch(e){el('quoteStatus').textContent=e.message==='login'?t.againLogin:t.problem}
     finally{el('quote').disabled=false}
   }
   let deadline
-  function order(item){
+  function schedule(){
+    clearTimeout(poll)
+    if(!session||!pending||document.hidden||el('account').hidden)return
+    if(optionFor(pending.currency)&&Date.parse(pending.created_at)+86400000<=Date.now())return
+    poll=setTimeout(()=>{polls++;check()},polls<20?15000:60000)
+  }
+  function order(item,active=false){
     clearTimeout(deadline)
+    clearTimeout(poll)
+    revision++
+    polls=0
     pending=item
-    el('gift').hidden=!!item
+    el('thank').hidden=!active
+    el('gift').hidden=!!item||active
     el('receipt').hidden=!item
-    if(!item)return
+    if(!item){
+      el('pay').removeAttribute('href')
+      el('copy').querySelector('code').textContent=''
+      return
+    }
+    schedule()
     const coin=optionFor(item.currency)
     el('pay').hidden=!!coin
     el('copy').hidden=false
     if(coin){
       const end=Date.parse(item.created_at)+86400000
       const expires=()=>{
+        clearTimeout(poll)
+        revision++
         el('copy').hidden=true
         el('instruction').textContent=t.expired
         el('total').textContent=''
@@ -139,19 +161,36 @@
     notice(t.wait)
   }
   async function check(restore=false){
-    if(!session||checking||el('account').hidden)return
+    if(!session||checking||el('account').hidden||document.hidden)return
+    clearTimeout(poll)
     checking=true
-    const current=session
+    el('check').disabled=true
+    const current=session,version=revision
     try{
       const data=await request('support')
-      if(current!==session)return
-      el('thank').hidden=!data.supporter
-      if(restore&&data.pending)order(data.pending)
-      if(data.supporter&&!data.pending){order(null);notice('')}
-      else if(data.unavailable)notice(t.error)
-      else if(pending)notice(t.wait)
-    }catch(e){notice(e.message==='login'?t.againLogin:t.error)}
-    finally{checking=false}
+      if(current!==session||version!==revision)return
+      if(data.pending){
+        if(restore||pending?.code!==data.pending.code)order(data.pending)
+        if(data.unavailable)notice(t.error)
+        else if(!optionFor(pending.currency)||Date.parse(pending.created_at)+86400000>Date.now())
+          notice(data.supporter?t.extra:t.wait)
+      }else if(data.supporter){
+        order(null,true)
+        notice('')
+      }else if(data.unavailable)notice(t.error)
+      else if(pending||!el('thank').hidden){
+        const expired=!!pending
+        order(null)
+        notice(expired?t.closed:'')
+      }
+    }catch(e){
+      if(e.message==='login'&&!session)notice(t.againLogin)
+      else if(session===current&&revision===version)notice(t.error)
+    }finally{
+      checking=false
+      el('check').disabled=false
+      schedule()
+    }
   }
   el('gift').onsubmit=async e=>{
     e.preventDefault()
@@ -164,22 +203,25 @@
       if(!session)return await login()
       const current=session
       const result=await request('support',{amount:value,currency})
-      if(session===current){order(result.pending);polls=0}
+      if(session===current)order(result.pending)
     }catch(e){notice(e.message==='login'?t.againLogin:t.error)}
     finally{el('go').disabled=el('sum').disabled}
   }
   el('usd').onclick=()=>select('USD')
   el('eur').onclick=()=>select('EUR')
   el('rub').onclick=()=>select('RUB')
-  el('again').onclick=()=>{order(null);notice('')}
+  el('another').onclick=el('again').onclick=()=>{order(null);notice('')}
   el('copy').onclick=async()=>{
     try{await navigator.clipboard.writeText(el('copy').querySelector('code').textContent);el('copy').querySelector('span').textContent=optionFor(pending?.currency)?t.copied:t.sent}
     catch{getSelection().selectAllChildren(el('copy').querySelector('code'))}
   }
   el('logout').onclick=()=>{session=null;sessionStorage.removeItem(key);notice('');user()}
   el('check').onclick=()=>check()
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pending)check()})
-  setInterval(()=>{if(!document.hidden&&pending&&pending.currency!=='RUB'&&polls++<20)check()},15000)
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)clearTimeout(poll)
+    else if(session&&(pending||!revision||!el('thank').hidden))check(!pending)
+  })
+  window.addEventListener('pagehide',()=>clearTimeout(poll))
   async function start(){
     const params=new URLSearchParams(location.hash.slice(1))
     if(params.has('state')){
