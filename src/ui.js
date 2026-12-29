@@ -123,7 +123,8 @@ window.addEventListener('wave-power',()=>{
 })
 const queuePanel=createQueuePanel(lineup)
 let hasDownloads=false
-let order=localStorage.order||'recent'
+const sortLabels={recent:'Сначала новые',title:'По названию',lazerPlays:'Часто в lazer',lazerPlayed:'Недавно в lazer'}
+let order=Object.hasOwn(sortLabels,localStorage.order)?localStorage.order:'recent'
 const fav=new Set(JSON.parse(localStorage.favorites||'[]'))
 const previewLikes=JSON.parse(localStorage.previewLikes||'{}')
 const speeds={ht:.75,nm:1,dt:1.5,nc:1.5,dc:.75,custom:playbackRate(localStorage.customRate)}
@@ -231,6 +232,16 @@ function drawRow(t,index){
     meta.lastChild.className='recordingLine'
     meta.lastChild.replaceChildren(tag('span',music.artist(t)),' · '+count)
     row.title+=' · '+tr(t.mapPlays?'Игры на карте osu!':'Мои прослушивания')+' '+amount.toLocaleString(language())
+  }
+  if(!t.pool&&!t.hiddenRef&&filter!=='artist'&&filter!=='profile'){
+    const mix=shelf.activeMix()
+    if((order==='lazerPlays'&&shelf.group()==='Все'||mix==='lazerFrequent')&&t.lazerPlays>0){
+      meta.lastChild.append(' · ×'+t.lazerPlays.toLocaleString(language()))
+      row.title+=' · '+tr('Сыграно в lazer')+' '+t.lazerPlays.toLocaleString(language())
+    }else if((order==='lazerPlayed'&&shelf.group()==='Все'||mix==='lazerRecent')&&t.lazerPlayed>0){
+      meta.lastChild.append(' · '+new Date(t.lazerPlayed).toLocaleDateString(language()))
+      row.title+=' · '+tr('Последняя игра в lazer')+' '+new Date(t.lazerPlayed).toLocaleString(language())
+    }
   }
   if(t.hiddenRef){
     row.tabIndex=-1
@@ -399,6 +410,12 @@ $('locateTrack').onclick=()=>{
 }
 const collator=new Intl.Collator('ru',{numeric:true,sensitivity:'base'})
 const installedPhoneSets=new Set()
+function sortModes(){
+  const modes=['recent','title']
+  if(all.some(t=>t.lazerPlays>0))modes.push('lazerPlays')
+  if(all.some(t=>t.lazerPlayed>0))modes.push('lazerPlayed')
+  return modes
+}
 function sortLibrary(){
   installedPhoneSets.clear()
   for(const t of all)if(t.audio?.startsWith('file:')){
@@ -407,11 +424,19 @@ function sortLibrary(){
       for(const c of copy.charts||[])if(c.setId)installedPhoneSets.add(c.setId)
     }
   }
-  $('sort').querySelector('span').textContent=order==='recent'?tr('Сначала новые'):tr('По названию')
-  all.sort((a,b)=>(order==='recent' && (b.added||0)-(a.added||0))||collator.compare(music.title(a),music.title(b)))
+  const modes=sortModes()
+  const active=modes.includes(order)?order:'recent'
+  $('sort').querySelector('span').textContent=tr(sortLabels[active])
+  all.sort((a,b)=>
+    (active==='recent'&&(b.added||0)-(a.added||0))||
+    (active==='lazerPlays'&&((b.lazerPlays||0)-(a.lazerPlays||0)||(b.lazerPlayed||0)-(a.lazerPlayed||0)))||
+    (active==='lazerPlayed'&&((b.lazerPlayed||0)-(a.lazerPlayed||0)||(b.lazerPlays||0)-(a.lazerPlays||0)))||
+    collator.compare(music.title(a),music.title(b)))
 }
 $('sort').onclick=()=>{
-  localStorage.order=order=order==='recent'?'title':'recent'
+  const modes=sortModes()
+  const i=modes.indexOf(order)
+  localStorage.order=order=modes[(i+1)%modes.length]
   sortLibrary()
   window.dispatchEvent(new Event('connect-library'))
   render()
@@ -489,7 +514,8 @@ function chooseVersion(track){
 function sameEntry(a,b){
   if(!a||!b)return a===b
   return a.audio===b.audio && a.title===b.title && a.cover===b.cover && a.artist===b.artist &&
-    a.added===b.added && a.mapper===b.mapper && a.map===b.map && a.visuals===b.visuals &&
+    a.added===b.added && a.lazerPlays===b.lazerPlays && a.lazerPlayed===b.lazerPlayed &&
+    a.mapper===b.mapper && a.map===b.map && a.visuals===b.visuals &&
     a.setId===b.setId && a.mapId===b.mapId && a.source===b.source && a.audioBytes===b.audioBytes &&
     a.titleUnicode===b.titleUnicode && a.artistUnicode===b.artistUnicode &&
     JSON.stringify(a.charts)===JSON.stringify(b.charts)&&

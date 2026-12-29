@@ -169,6 +169,14 @@ const music=(()=>{
     }
     return pairs
   }
+  function lazerHistory(rows){
+    let lazerPlays=0,lazerPlayed=0
+    for(const t of rows){
+      if(t?.lazerPlays>0)lazerPlays+=t.lazerPlays
+      if(t?.lazerPlayed>lazerPlayed)lazerPlayed=t.lazerPlayed
+    }
+    return {...(lazerPlays?{lazerPlays}:{}),...(lazerPlayed?{lazerPlayed}:{})}
+  }
   function dedupe(tracks,preferences={}){
     const games=new Map(),alias=new Map(),merged=new Map()
     for(const t of tracks){
@@ -212,7 +220,7 @@ const music=(()=>{
         continue
       }
       const pick=versions.find(t=>preference===(t.mapId||t.audio))||defaultVersion(versions)
-      const main={...pick,versions,added:Math.max(...versions.map(t=>t.added||0))}
+      const main={...pick,versions,added:Math.max(...versions.map(t=>t.added||0)),...lazerHistory(versions)}
       if(pick.stableCopy)main.stableCopy={...pick.stableCopy,rate:pick.rate,versions}
       primary.set(pick.audio,main)
       for(const row of versions){
@@ -282,7 +290,7 @@ const music=(()=>{
       const pick=recordings.find(r=>choice===r.audio)||
         recordings.find(r=>r.rate&&choices[r.rate.id]===(r.mapId||r.audio))||
         recordings.find(r=>!scaled&&playing&&(r.audio===playing.audio||r.stableCopy?.audio===playing.audio))||recordings[0]
-      const root={...pick,recordings,recordingId,added:Math.max(...recordings.map(t=>t.added||0))}
+      const root={...pick,recordings,recordingId,added:Math.max(...recordings.map(t=>t.added||0)),...lazerHistory(recordings)}
       const raw=copies(root)
       const other=raw.find(t=>t.source!==root.source&&['stable','lazer'].includes(t.source))
       if(other)root[other.source+'Copy']={...other,recordings,recordingId,seconds:other.seconds||pick.seconds,

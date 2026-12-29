@@ -123,6 +123,47 @@ function stable(root, add, warnings,skipped,skins,index) {
   return collections.finish()
 }
 
+function lazerHistory(db){
+  const byHash=new Map()
+  try{
+    const schema=db.schema.find(s=>!s.embedded&&['Score','ScoreInfo'].includes(s.name))
+    if(schema){
+      for(const score of db.objects(schema.name)){
+        if(score.DeletePending)continue
+        const raw=score.BeatmapHash||score.BeatmapInfo?.Hash||score.BeatmapInfo?.MD5Hash
+        if(typeof raw!=='string')continue
+        const hash=raw.trim().toLowerCase()
+        if(!hash)continue
+        const date=Number(score.Date)
+        const played=Number.isFinite(date)&&date>0?date:0
+        const entry=byHash.get(hash)
+        if(entry){
+          entry.plays++
+          if(played>entry.played)entry.played=played
+        }else byHash.set(hash,{plays:1,played})
+      }
+    }
+  }catch{}
+  function beat(b){
+    let plays=0
+    const last=Number(b.LastPlayed)
+    let played=Number.isFinite(last)&&last>0?last:0
+    const seen=new Set()
+    for(const raw of [b.Hash,b.MD5Hash,b.OnlineMD5Hash]){
+      if(typeof raw!=='string'||!raw)continue
+      const hash=raw.toLowerCase()
+      if(seen.has(hash))continue
+      seen.add(hash)
+      const hit=byHash.get(hash)
+      if(!hit)continue
+      plays+=hit.plays
+      if(hit.played>played)played=hit.played
+    }
+    return [plays,played]
+  }
+  return {beat}
+}
+
 function lazer(root,add,warnings,skipped,skins,index){
   const Realm=require('realm')
   const temp=fs.mkdtempSync(join(os.tmpdir(),'beatloop-'))
@@ -133,6 +174,7 @@ function lazer(root,add,warnings,skipped,skins,index){
     db=new Realm({path:file,readOnly:true})
     // Skin support is optional. Unknown schemas must not hide a music library.
     try{for(const item of require('./skin-index.cjs').collect(db))skins.push(item)}catch{}
+    const history=lazerHistory(db)
     const collections=collectionIndex(root,db,warnings)
     const type=db.schema.some(s=>s.name==='BeatmapSet')?'BeatmapSet':'BeatmapSetInfo'
     for(const set of db.objects(type)){
@@ -142,7 +184,7 @@ function lazer(root,add,warnings,skipped,skins,index){
       // snapshot before opening metadata, file lists or local audio.
       const id=set.ID?.toString()
       const key=index&&JSON.stringify([id,set.OnlineID,added,Number(set.LastLocalUpdate),
-        set.Files.length,Array.from(set.Beatmaps,b=>[b.Hash,b.MD5Hash,b.OnlineMD5Hash,b.OnlineID,b.StarRating,b.BPM])])
+        set.Files.length,Array.from(set.Beatmaps,b=>[b.Hash,b.MD5Hash,b.OnlineMD5Hash,b.OnlineID,b.StarRating,b.BPM,...history.beat(b)])])
       function emit({track,hashes,difficulties}){
         if(collections.active)for(const [hash,original] of hashes)collections.match(hash,track.audio,original)
         add({...track,charts:[...track.charts]},difficulties)
@@ -170,10 +212,14 @@ function lazer(root,add,warnings,skipped,skins,index){
           ...(beat.OnlineID>0?{mapId:beat.OnlineID}:{}),
           ...(beat.BPM>0?{bpm:Math.round(beat.BPM*100)/100}:{}),
           ...(beat.StarRating>0?{stars:Math.round(beat.StarRating*100)/100}:{})}
+        const [plays,played]=history.beat(beat)
         if(wanted.has(key)){
-          wanted.get(key).difficulties++
-          wanted.get(key).charts.push(chart)
-          if(index||collections.active)wanted.get(key).hashes.push([beat.MD5Hash,beat.OnlineMD5Hash])
+          const item=wanted.get(key)
+          item.difficulties++
+          item.charts.push(chart)
+          if(plays)item.lazerPlays+=plays
+          if(played>item.lazerPlayed)item.lazerPlayed=played
+          if(index||collections.active)item.hashes.push([beat.MD5Hash,beat.OnlineMD5Hash])
           continue
         }
         const h=beat.Hash
@@ -181,6 +227,7 @@ function lazer(root,add,warnings,skipped,skins,index){
         wanted.set(key,{expected:m.AudioFile,...(set.OnlineID>0?{setId:set.OnlineID}:{localSet:String(set.ID)}),...(beat.OnlineID>0?{mapId:beat.OnlineID}:{}),
           charts:[chart],
           ...names(m.Artist,m.Title,m.ArtistUnicode,m.TitleUnicode),mapper:m.Author?.Username,map,difficulties:1,
+          lazerPlays:plays,lazerPlayed:played,
           hashes:index||collections.active?[[beat.MD5Hash,beat.OnlineMD5Hash]]:[],
           image:m.BackgroundFile?.toLowerCase(),source:'lazer',installed:true,added})
       }
@@ -200,7 +247,7 @@ function lazer(root,add,warnings,skipped,skins,index){
         if(!wanted.has(name)&&assets.length<6000)assets.push([name,h])
       }
       const resources=media(assets,samples)
-      for(const [key,{expected,image,hashes,difficulties,...track}] of wanted){
+      for(const [key,{expected,image,hashes,difficulties,lazerPlays,lazerPlayed,...track}] of wanted){
         const audio=files.get(key)
         const stat=audio&&fs.statSync(audio,{throwIfNoEntry:false})
         if(!stat?.isFile()){
@@ -210,7 +257,8 @@ function lazer(root,add,warnings,skipped,skins,index){
         const onlyCover=assets.length===1&&assets[0][0]===image
         const {sampleIndex}=resources
         const extra=onlyCover?(sampleIndex?{sampleIndex}:{}):resources
-        const row={track:{...track,audio,audioBytes:stat.size,cover:files.get(image),...extra},hashes,difficulties,audioStamp:stamp(stat)}
+        const playedInfo={...(lazerPlays?{lazerPlays}:{}),...(lazerPlayed?{lazerPlayed}:{})}
+        const row={track:{...track,audio,audioBytes:stat.size,cover:files.get(image),...playedInfo,...extra},hashes,difficulties,audioStamp:stamp(stat)}
         records.push(row)
         emit(row)
       }
@@ -240,10 +288,20 @@ function scan(roots,report,index){
         if(!tracks.has(t.audio))tracks.set(t.audio,t)
         else{
           const first=tracks.get(t.audio)
-          if(t.installed&&!first.installed){t.charts.push(...first.charts);tracks.set(t.audio,t);return}
+          const lazerPlays=(first.lazerPlays||0)+(t.lazerPlays||0)
+          const lazerPlayed=Math.max(first.lazerPlayed||0,t.lazerPlayed||0)
+          if(t.installed&&!first.installed){
+            t.charts.push(...first.charts)
+            if(lazerPlays)t.lazerPlays=lazerPlays
+            if(lazerPlayed)t.lazerPlayed=lazerPlayed
+            tracks.set(t.audio,t)
+            return
+          }
           // lazer stores identical audio by hash, including files used by other sets.
           if(t.setId!==first.setId)t.charts=t.charts.map(chart=>({...chart,setId:t.setId||null}))
           first.charts.push(...t.charts)
+          if(lazerPlays)first.lazerPlays=lazerPlays
+          if(lazerPlayed)first.lazerPlayed=lazerPlayed
         }
       },warnings,skipped,skins,index)
       for(const row of rows)collections.set(row.id,row)

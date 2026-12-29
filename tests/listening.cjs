@@ -398,3 +398,26 @@ test('exclude removes past, future, shuffled and explicitly queued copies, respe
   q.clear()
   assert.equal(q.exclude(t=>t===c),undefined)
 })
+test('lazer play history aggregates across versions and recordings and feeds smart mixes',()=>{
+  const slow={...a,audio:'file:///slow',mapId:11,rate:{id:'song',bpm:150,preferred:true},lazerPlays:2,lazerPlayed:100}
+  const fast={...a,audio:'file:///fast',mapId:12,rate:{id:'song',bpm:200},lazerPlays:5,lazerPlayed:300}
+  const copy={...b,audio:'file:///copy',lazerPlays:4,lazerPlayed:500}
+  const onlyPlayed={...c,lazerPlayed:800}
+  const deduped=music.dedupe([slow,fast,copy,onlyPlayed])
+  assert.equal(deduped.unique[0].lazerPlays,7)
+  assert.equal(deduped.unique[0].lazerPlayed,300)
+  const mergedTracks=music.mergeRecordings(deduped,[[deduped.unique[0],copy]]).unique
+  const combined=mergedTracks.find(t=>t.lazerPlays===11)
+  assert.ok(combined)
+  assert.equal(combined.lazerPlayed,500)
+  const j=create({},music)
+  j.sync(mergedTracks)
+  const m=j.mixes({tracks:{}})
+  assert.deepEqual(m.lazerFrequent,[combined])
+  assert.deepEqual(m.lazerRecent,[onlyPlayed,combined])
+  j.hide(onlyPlayed)
+  assert.deepEqual(j.mixes({tracks:{}}).lazerRecent,[combined])
+  j.sync([a,b])
+  assert.equal('lazerFrequent' in j.mixes({tracks:{}}),false)
+  assert.equal('lazerRecent' in j.mixes({tracks:{}}),false)
+})

@@ -13,7 +13,9 @@ const shelf=(()=>{
     ['frequent','Часто слушаю','headphones','После первых прослушиваний'],
     ['added','Недавно добавил','plus','Добавьте карты в osu!'],
     ['rediscover','Давно не включал','history','После 14 дней перерыва'],
-    ['unplayed','Ещё не слушал','play','Вы всё послушали']
+    ['unplayed','Ещё не слушал','play','Вы всё послушали'],
+    ['lazerFrequent','Часто играю в lazer','cup','Сыграйте карты в osu!lazer'],
+    ['lazerRecent','Недавно играл в lazer','history','Сыграйте карты в osu!lazer']
   ]
   function save(next){
     try{
@@ -189,9 +191,11 @@ const shelf=(()=>{
   function gallery(root){
     artistView.gallery(root)
     const grid=tag('div','','mixGrid'),data=account.mixes()
+    const hasLazer=!!(data.lazerFrequent?.length||data.lazerRecent?.length)
     root.append(tag('h2',tr('Умные миксы')),grid)
     for(const [mix,name,shape,hint] of mixes){
-      const songs=data[mix],b=tag('button','','mixTile')
+      if((mix==='lazerFrequent'||mix==='lazerRecent')&&!hasLazer)continue
+      const songs=data[mix]||[],b=tag('button','','mixTile')
       b.dataset.mix=mix
       const text=tag('div','','meta'),art=tag('div','','mixArt')
       art.innerHTML=icon(shape)
@@ -438,7 +442,7 @@ const shelf=(()=>{
     }
     if(!selected)return all
     if(filter==='artist')return artistView.songs(selected,localOnly)
-    if(selected.mix)return account.mixes()[selected.mix]
+    if(selected.mix)return account.mixes()[selected.mix]||[]
     if(filter==='collections')return selected.songs
     const resolve=music.index(all)
     let missing=0
@@ -595,5 +599,5 @@ const shelf=(()=>{
     }
   }
   const featuredArtist=()=>filter==='artist'&&artists.featuredId(selected.name)?selected.name:null
-  return {init,layout,tracks,button,group,personal,navigate,performer,artistResult,featuredArtist,updateArtistPlays,syncCollections,queueOrigin,queueLabel,emptyList:()=>personal()&&!selected.songs.length}
+  return {init,layout,tracks,button,group,personal,navigate,performer,artistResult,featuredArtist,updateArtistPlays,syncCollections,queueOrigin,queueLabel,activeMix:()=>filter==='playlists'&&selected?.mix||'',emptyList:()=>personal()&&!selected.songs.length}
 })()

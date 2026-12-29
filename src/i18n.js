@@ -1054,6 +1054,13 @@ PNG, JPG или WebP до 8 МБ|PNG, JPG or WebP up to 8 MB|8 MB 以下の PNG�
 Треков не найдено|No tracks found|該当する曲がありません
 Сначала новые|Newest first|新しい順
 По названию|Title|曲名順
+Часто в lazer|Most played in lazer|lazer プレイ数順
+Недавно в lazer|Recently played in lazer|lazer 最近のプレイ順
+Часто играю в lazer|Most played in lazer|lazer でよく遊ぶ曲
+Недавно играл в lazer|Recently played in lazer|lazer で最近遊んだ曲
+Сыграйте карты в osu!lazer|Play beatmaps in osu!lazer|osu!lazer で譜面をプレイ
+Сыграно в lazer|Played in lazer|lazer でのプレイ数
+Последняя игра в lazer|Last played in lazer|lazer での最終プレイ
 Убрать из плеера|Remove from player|プレイヤーから削除
 Не все папки прочитаны. Подробности в настройках папок.|Some folders could not be read. See Folders for details.|読み込めないフォルダーがあります。フォルダー設定を確認してください。
 Ищем превью…|Looking for preview…|試聴音源を検索中…

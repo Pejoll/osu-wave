@@ -143,11 +143,17 @@ function createListening(storage,music,failed=()=>{}){
     const unplayed=songs.filter(t=>!last.has(t)&&!plays.has(t)).sort(recent)
     // Rotate through the back catalogue daily instead of repeating Recently added.
     const offset=unplayed.length>50?Math.floor(now/86400000)%unplayed.length:0
+    const lazerFrequent=songs.filter(t=>t.lazerPlays>0)
+      .sort((a,b)=>b.lazerPlays-a.lazerPlays||(b.lazerPlayed||0)-(a.lazerPlayed||0)).slice(0,50)
+    const lazerRecent=songs.filter(t=>t.lazerPlayed>0)
+      .sort((a,b)=>b.lazerPlayed-a.lazerPlayed||(b.lazerPlays||0)-(a.lazerPlays||0)).slice(0,50)
     return {
       frequent:songs.filter(t=>plays.has(t)).sort((a,b)=>plays.get(b)-plays.get(a)||(last.get(b)||0)-(last.get(a)||0)).slice(0,50),
       added:songs.filter(t=>t.added>0).sort(recent).slice(0,50),
       rediscover:songs.filter(t=>last.get(t)<now-14*86400000).sort((a,b)=>last.get(a)-last.get(b)).slice(0,50),
-      unplayed:unplayed.slice(offset).concat(unplayed.slice(0,offset)).slice(0,50)
+      unplayed:unplayed.slice(offset).concat(unplayed.slice(0,offset)).slice(0,50),
+      ...(lazerFrequent.length?{lazerFrequent}:{}),
+      ...(lazerRecent.length?{lazerRecent}:{})
     }
   }
   sync([])
