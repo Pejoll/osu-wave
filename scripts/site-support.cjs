@@ -95,7 +95,19 @@ function deposit(t){
     <button id="copyAddress" class="continue">${t.copyAddress}</button>
     <button id="withBadge">${t.withCrypto}</button></div>`
 }
-function page(lang,icon,telegram,repo){
+function guestTransfer(number){
+  if(!/^\+7\d{10}$/.test(number))throw Error('Expected a Russian phone number in international format')
+  const formatted=number.replace(/^(\+7)(\d{3})(\d{3})(\d{2})(\d{2})$/,'$1 $2 $3-$4-$5')
+  return `<section class="guest-transfer" aria-labelledby="guestTransferTitle">
+        <h3 id="guestTransferTitle">По номеру телефона</h3>
+        <p>В приложении банка выберите перевод по СБП, введите номер и выберите <b>Т‑Банк</b>.</p>
+        <div><strong id="guestPhone">${formatted}</strong>
+          <button type="button" id="copyPhone" aria-describedby="guestPhone">Скопировать</button>
+        </div>
+        <small id="phoneStatus" role="status">Перевод без значка Supporter. Проверьте получателя перед отправкой.</small>
+      </section>`
+}
+function page(lang,icon,telegram,repo,phone=process.env.WAVE_RU_GUEST_PHONE||''){
   const t=copy[lang]
   const rub=lang==='ru'
   const minimum=rub?'1,50':'1.50'
@@ -125,7 +137,7 @@ function page(lang,icon,telegram,repo){
     </div>
     <div id="anonymous" hidden>
       <p>${t.noAccount}</p>
-      ${rub?card:alerts}
+      ${rub?card:alerts}${rub&&phone?guestTransfer(phone):''}
       ${rub?alerts:card}
       <small>${t.direct}</small>
     </div>

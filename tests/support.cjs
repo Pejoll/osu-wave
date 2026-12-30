@@ -231,6 +231,20 @@ test('Website sign-in binds a payment to the verified osu! identity and grants a
   clock+=3600001
   assert.equal(await link.token(),undefined)
 })
+test('Russian guest transfers are isolated from the account and other locales',()=>{
+  const {page}=require('../scripts/site-support.cjs')
+  const render=(lang,phone)=>page(lang,()=>'', '#','#',phone)
+  const phone='+70000000000'
+  const html=render('ru',phone)
+  const guest=html.split('<div id="anonymous" hidden>')[1].split('<div id="deposit"')[0]
+  assert.equal((html.match(/id="guestPhone"/g)||[]).length,1)
+  assert.ok(guest.includes('id="guestPhone">+7 000 000-00-00<'))
+  assert.ok(guest.includes('id="copyPhone"')&&guest.includes('без значка Supporter'))
+  for(const lang of ['en','ja'])assert.ok(!render(lang,phone).includes('id="guestPhone"'))
+  assert.ok(!render('ru','').includes('id="guestPhone"'))
+  assert.throws(()=>render('ru','invalid'),/phone number/)
+})
+
 test('Support is linked from all three languages and all apps',()=>{
   for(const lang of ['','ru/','ja/']){
     const dir='docs/'+lang
@@ -243,9 +257,14 @@ test('Support is linked from all three languages and all apps',()=>{
     assert.match(support,/id="threshold"/)
     assert.ok(support.includes('id="rub" data-minimum="150"'))
     assert.ok(support.includes('id="eur"'))
-    const anonymous=support.split('<div id="anonymous" hidden>')[1].split('</div>')[0]
+    const anonymous=support.split('<div id="anonymous" hidden>')[1].split('<div id="deposit"')[0]
     assert.ok(anonymous.includes('https://www.donationalerts.com/r/tohru1221'))
     assert.ok(anonymous.includes('https://t.tb.ru/pm_short/9gHJZhibO5'))
+    if(lang!=='ru/')assert.ok(!support.includes('id="guestPhone"'))
+    else if(process.env.WAVE_RU_GUEST_PHONE){
+      const displayed=anonymous.match(/id="guestPhone">([^<]+)</)?.[1]
+      assert.ok(displayed&&displayed.replace(/[ -]/g,'')===process.env.WAVE_RU_GUEST_PHONE)
+    }
     assert.doesNotMatch(anonymous,/oauth|<form|id="go"/)
     const coins=Array.from(support.matchAll(/data-network="([^"]+)" data-address="([^"]+)" aria-pressed="\w+">(\w+)</g))
     assert.deepEqual(coins.map(m=>[m[3],m[1]]),[['USDT','TRON · TRC20'],['BTC','Bitcoin'],['ETH','Ethereum · ERC20'],['USDC','Ethereum · ERC20']])

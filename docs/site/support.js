@@ -82,6 +82,17 @@
       response_type:'code',code_challenge_method:'S256',code_challenge:challenge})
     location.assign('https://osu.ppy.sh/oauth/authorize?'+params)
   }
+  const copyPhone=el('copyPhone')
+  if(copyPhone)copyPhone.onclick=async()=>{
+    const phone=el('guestPhone')
+    try{
+      await navigator.clipboard.writeText(phone.textContent.replace(/[ -]/g,''))
+      el('phoneStatus').textContent='Номер скопирован. Банк получателя — Т‑Банк. Перевод без значка.'
+    }catch{
+      getSelection().selectAllChildren(phone)
+      el('phoneStatus').textContent='Скопируйте выделенный номер вручную. Перевод без значка.'
+    }
+  }
   function select(c,value){
     currency=c
     const rub=c==='RUB'
