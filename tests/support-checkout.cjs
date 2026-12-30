@@ -68,7 +68,14 @@ async function run(){
       return handler(req,res)
     }
     if(/^\/(ru\/|ja\/)?support\/$/.test(route)){
-      const html=fs.readFileSync(path.join(root,route,'index.html'),'utf8')
+      let html=fs.readFileSync(path.join(root,route,'index.html'),'utf8')
+      if(route==='/ru/support/'){
+        if(!html.includes('id="guestPhone"')){
+          const rendered=require('../scripts/site-support.cjs').page('ru',()=>'', '#','#','+70000000000')
+          html=html.replace(/<main class="giving wrap"[\s\S]*?<\/main>/,()=>rendered.match(/<main class="giving wrap"[\s\S]*?<\/main>/)[0])
+        }
+        html=html.replace(/id="guestPhone">[^<]+</,'id="guestPhone">+7 000 000-00-00<')
+      }
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'})
       return res.end(html.replace('<head>',"<head><script>document.documentElement.dataset.fixture="+
         JSON.stringify(JSON.stringify(user))+";("+stub+")()</script>"))
@@ -123,6 +130,29 @@ async function run(){
     assert.ok(await js("byId('anon').click();!byId('anonymous').hidden&&byId('account').hidden&&!byId('anonymous').innerText.includes('WAVE-')"))
     assert.equal(posts,1)
   }
+  for(const w of [320,390,1360]){
+    await open('','ru/',w)
+    await js(submit)
+    await until("!byId('receipt').hidden")
+    assert.ok(await js("byId('memberTransfer').hidden&&byId('fundraiser').getAttribute('aria-pressed')==='true'"))
+    await js("byId('rubPhone').click();byId('copyMemberPhone').click()")
+    await until("window.copied==='+70000000000'&&byId('memberPhoneStatus').textContent.includes('скопирован')")
+    assert.ok(await js("byId('memberTransfer').offsetWidth>0&&byId('pay').hidden&&!byId('pay').hasAttribute('href')&&byId('thank').hidden&&byId('instruction').textContent===words().phoneManual"))
+    assert.ok(await js("['rubChoice','rubPhone','memberTransfer','copyMemberPhone','copy'].every(id=>byId(id).offsetWidth>0&&byId(id).scrollWidth<=byId(id).clientWidth+1)"))
+    await js("byId('copy').click();byId('check').click()")
+    await until("!byId('check').disabled")
+    assert.equal(await js("window.copied"),rows[0].code)
+    assert.ok(await js("byId('rubPhone').getAttribute('aria-pressed')==='true'&&byId('thank').hidden"))
+    await js("navigator.clipboard.writeText=async()=>{throw Error('denied')};byId('copyMemberPhone').click()")
+    await until("getSelection().toString()===byId('memberPhone').textContent&&byId('memberPhoneStatus').textContent.includes('вручную')")
+    assert.ok(await js("byId('rubAlerts').click();byId('memberTransfer').hidden&&!byId('pay').hidden&&byId('pay').hostname==='www.donationalerts.com'"))
+    assert.ok(await js("byId('rubPhone').click();byId('anon').click();!byId('memberPhone').offsetWidth&&byId('guestPhone').offsetWidth>0&&!byId('anonymous').innerText.includes('WAVE-')"))
+    await js("byId('named').click()")
+    await until("!byId('check').disabled")
+    assert.ok(await js("byId('logout').click();byId('memberTransfer').hidden&&!byId('memberPhone').textContent&&!byId('copy').querySelector('code').textContent"))
+    assert.equal(posts,1)
+  }
+  console.log('PASS manual SBP, separate code and phone, denied clipboard, guest, switching, logout and no duplicate on 320/390/1360')
   for(const coin of Object.keys(coins)){
     await open()
     await js("byId('crypto').click();Array.from(document.querySelectorAll('.coins button')).find(b=>b.textContent==='"+coin+"').click();byId('quote').click();byId('quote').click()")

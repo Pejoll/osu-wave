@@ -238,6 +238,12 @@ test('Russian guest transfers are isolated from the account and other locales',(
   const html=render('ru',phone)
   const guest=html.split('<div id="anonymous" hidden>')[1].split('<div id="deposit"')[0]
   assert.equal((html.match(/id="guestPhone"/g)||[]).length,1)
+  const member=html.split('<div id="account">')[1].split('<div class="verify">')[0]
+  assert.ok(member.includes('id="rubPhone"')&&member.includes('id="memberTransfer" class="guest-transfer" hidden'))
+  assert.ok(member.includes('id="copyMemberPhone"')&&member.includes('id="memberPhone"></strong>'))
+  assert.ok(!guest.includes('id="rubPhone"')&&!guest.includes('id="memberTransfer"'))
+  assert.ok(!render('ru','').includes('id="rubPhone"'))
+  for(const lang of ['en','ja'])assert.ok(!render(lang,phone).includes('id="rubPhone"'))
   assert.ok(guest.includes('id="guestPhone">+7 000 000-00-00<'))
   assert.ok(guest.includes('id="copyPhone"')&&guest.includes('без значка Supporter'))
   for(const lang of ['en','ja'])assert.ok(!render(lang,phone).includes('id="guestPhone"'))
@@ -281,7 +287,7 @@ test('Support is linked from all three languages and all apps',()=>{
     assert.ok(support.includes('id="rub" data-minimum="150" aria-pressed="'+rub+'"'))
     assert.ok(support.includes('id="usd" data-minimum="'+(rub?'1,50':'1.50')+'" aria-pressed="'+!rub+'"'))
     if(rub){
-      assert.match(anonymous,/Картой любого банка РФ/)
+      assert.match(anonymous,/Сбор Т‑Банка/)
       assert.ok(anonymous.indexOf('https://t.tb.ru/')<anonymous.indexOf('https://www.donationalerts.com/'))
     }
     assert.ok(support.includes('class="feedback starLink" href="https://github.com/tohrumeow/osu-wave"'))

@@ -129,24 +129,32 @@
       response_type:'code',code_challenge_method:'S256',code_challenge:challenge})
     location.assign('https://osu.ppy.sh/oauth/authorize?'+params)
   }
-  const copyPhone=el('copyPhone')
-  if(copyPhone)copyPhone.onclick=async()=>{
-    const phone=el('guestPhone')
-    try{
-      await navigator.clipboard.writeText(phone.textContent.replace(/[ -]/g,''))
-      el('phoneStatus').textContent='Номер скопирован. Банк получателя — Т‑Банк. Перевод без значка.'
-    }catch{
-      getSelection().selectAllChildren(phone)
-      el('phoneStatus').textContent='Скопируйте выделенный номер вручную. Перевод без значка.'
+  const phoneChoice=el('rubPhone'),transfer=el('memberTransfer')
+  const phoneHint=el('memberPhoneStatus')?.textContent
+  function bindPhone(button,number,feedback,guest){
+    if(!el(button))return
+    el(button).onclick=async()=>{
+      const phone=el(number),value=phone.textContent.replace(/[ -]/g,'')
+      if(!/^\+7\d{10}$/.test(value))return
+      const suffix=guest?' Перевод без значка.':' Проверьте получателя перед отправкой.'
+      try{
+        await navigator.clipboard.writeText(value)
+        el(feedback).textContent='Номер скопирован. Банк получателя — Т‑Банк.'+suffix
+      }catch{
+        getSelection().selectAllChildren(phone)
+        el(feedback).textContent='Скопируйте выделенный номер вручную.'+suffix
+      }
     }
   }
+  bindPhone('copyPhone','guestPhone','phoneStatus',true)
+  bindPhone('copyMemberPhone','memberPhone','memberPhoneStatus',false)
   function select(c,value){
     currency=c
     const rub=c==='RUB'
     notice('')
     for(const unit of ['USD','EUR','RUB'])el(unit.toLowerCase()).setAttribute('aria-pressed',String(c===unit))
     el('provider').textContent=rub?(t.bank||'Т‑Банк'):'DonationAlerts'
-    el('details').textContent=rub?t.rub:t.usd
+    el('details').textContent=rub&&phoneChoice?t.phoneIntro:rub?t.rub:t.usd
     minimum=rub?Number(el('rub').dataset.minimum):usdMinimum
     el('threshold').textContent=t.min+' '+money(minimum*100,c)
     el('sum').value=value||(rub?minimum:usdDefault)
@@ -178,19 +186,26 @@
   }
   const bankLink='https://t.tb.ru/pm_short/9gHJZhibO5'
   const alertsLink='https://www.donationalerts.com/r/tohru1221'
-  function rubMethod(alerts){
+  function rubMethod(method){
     if(pending?.currency!=='RUB'||pending.url!==bankLink)return
-    el('fundraiser').setAttribute('aria-pressed',String(!alerts))
-    el('rubAlerts').setAttribute('aria-pressed',String(alerts))
-    el('instruction').textContent=alerts?t.daRub:t.manual
-    el('pay').href=alerts?alertsLink:bankLink
+    const alerts=method==='rubAlerts',phone=method==='rubPhone'
+    for(const button of el('rubChoice').querySelectorAll('button'))
+      button.setAttribute('aria-pressed',String(button.id===method))
+    if(transfer){
+      transfer.hidden=!phone
+      el('memberPhone').textContent=phone?el('guestPhone').textContent:''
+      el('memberPhoneStatus').textContent=phoneHint
+    }
+    el('instruction').textContent=phone?t.phoneManual:alerts?t.daRub:t.manual
+    el('pay').hidden=phone
+    if(phone)el('pay').removeAttribute('href')
+    else el('pay').href=alerts?alertsLink:bankLink
     el('pay').querySelector('span').textContent=alerts?t.daPay:(t.bank||t.pay)
     el('copy').hidden=false
     el('copy').querySelector('code').textContent=pending.code
     el('copy').querySelector('span').textContent=t.copy
   }
-  el('fundraiser').onclick=()=>rubMethod(false)
-  el('rubAlerts').onclick=()=>rubMethod(true)
+  for(const button of el('rubChoice').querySelectorAll('button'))button.onclick=()=>rubMethod(button.id)
   function order(item,active=false){
     if(item&&!optionFor(item.currency)&&item.url!==(item.currency==='RUB'?bankLink:alertsLink))throw Error('provider')
     clearTimeout(deadline)
@@ -203,6 +218,7 @@
     el('gift').hidden=!!item||active
     el('receipt').hidden=!item
     el('rubChoice').hidden=item?.currency!=='RUB'
+    if(transfer){transfer.hidden=true;el('memberPhone').textContent=''}
     el('pay').removeAttribute('href')
     if(!item){
       el('copy').querySelector('code').textContent=''
@@ -232,7 +248,7 @@
       return
     }
     el('total').textContent=money(item.cents,item.currency)
-    if(item.currency==='RUB')rubMethod(false)
+    if(item.currency==='RUB')rubMethod('fundraiser')
     else{
       el('total').textContent+=' · DonationAlerts'
       el('pay').href=alertsLink

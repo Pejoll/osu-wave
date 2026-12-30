@@ -1,8 +1,9 @@
 const copy={
   ru:{
     preferred:'Рекомендуем',rubChoice:'Способ перевода в рублях',daPay:'Открыть DonationAlerts',
+    phoneManual:'Вставьте код заявки в сообщение к переводу. Если поля нет, пришлите мне в Telegram код, сумму и время перевода. Значок появится после ручной проверки.',
     daRub:'Выберите RUB, укажите сумму заявки и вставьте код в текст сообщения. Я проверю перевод вручную. Если RUB нет в списке, выберите сбор Т‑Банка.',
-    daGuest:'Для перевода в рублях рекомендуем сбор Т‑Банка. В DonationAlerts выберите RUB, если он доступен.',
+    daGuest:'Сбор может потребовать вход в Т‑Банк. В DonationAlerts выберите RUB, если он доступен.',
     connectionError:'Нет связи с osu!wave. Проверьте подключение и обновите страницу перед переводом.',limit:'Слишком много запросов. Повторите через минуту.',
     exact:'Для значка отправьте точную сумму после комиссии. Зачисление должно пройти за 24 часа. Не округляйте. Если уже отправили, не платите повторно.',
     until:'Зачислить до',expired:'Срок заявки истёк. Не переводите по этим реквизитам.',quote:'Получить сумму в криптовалюте',problem:'Не удалось получить подтверждённую сумму для перевода. Попробуйте позже. Пока не отправляйте средства.',
@@ -20,8 +21,9 @@ const copy={
     badge:'Выберите «Со значком» и войдите через osu!. После подтверждения перевода значок Supporter появится в профиле osu!wave. Статус на osu.ppy.sh останется прежним.',
     amount:'Сумма поддержки',currency:'Валюта',login:'Войти через osu!',logout:'Сменить аккаунт',create:'Поддержать автора',
     hint:'Чтобы получить значок, войдите в тот же аккаунт osu!, что и в плеере.',
-    bank:'Картой любого банка РФ',
-    usd:'Перевод подтвердится автоматически по коду в сообщении.',rub:'Рекомендуем сбор Т‑Банка. Можно выбрать DonationAlerts, если там доступен RUB. Я проверяю рублёвые переводы вручную.',
+    bank:'Сбор Т‑Банка',
+    usd:'Перевод подтвердится автоматически по коду в сообщении.',rub:'Сбор может потребовать вход в Т‑Банк. Можно выбрать DonationAlerts, если там доступен RUB. Проверю перевод вручную.',
+    phoneIntro:'Если у вас другой банк, после создания заявки выберите «СБП по номеру». Я проверю перевод вручную.',
     pay:'Перейти к оплате',again:'Изменить сумму',copy:'Скопировать код',sent:'Код скопирован',min:'Минимум',wait:'Ожидаем подтверждения',
     use:'На странице оплаты укажите ту же сумму и валюту. Вставьте этот код в текст сообщения без других слов.',
     manual:'Укажите код в комментарии к переводу. Если поля нет, сообщите мне код, время и сумму в Telegram. Не публикуйте чек и данные карты.',
@@ -167,7 +169,7 @@ function page(lang,icon,telegram,repo,phone=process.env.WAVE_RU_GUEST_PHONE||'')
         <div role="group" aria-label="${t.currency}"><button type="button" id="usd" data-minimum="${minimum}" aria-pressed="${!rub}"><span>$ </span>USD</button><button type="button" id="eur" aria-pressed="false"><span>€ </span>EUR</button><button type="button" id="rub" data-minimum="150" aria-pressed="${rub}"><span>₽ </span>RUB</button></div>
       </div>
       <p id="threshold" aria-live="polite">${t.min} ${rub?'150 ₽':minimum+' $'}</p>
-      <div class="provider"><b id="provider">${rub?bank:'DonationAlerts'}</b><p id="details">${rub?t.rub:t.usd}</p></div>
+      <div class="provider"><b id="provider">${rub?bank:'DonationAlerts'}</b><p id="details">${rub&&phone?t.phoneIntro:rub?t.rub:t.usd}</p></div>
       <p id="loginHint">${t.hint}</p>
       <button class="continue" id="go">${t.login}</button>
     </form>
@@ -175,8 +177,16 @@ function page(lang,icon,telegram,repo,phone=process.env.WAVE_RU_GUEST_PHONE||'')
       <h3 id="total"></h3>
       <div id="rubChoice" class="methods" role="group" aria-label="${t.rubChoice}" hidden>
         <button type="button" id="fundraiser" aria-pressed="true">${rub?'Сбор Т‑Банка':'T‑Bank'}<br><span>${t.preferred}</span></button>
+        ${rub&&phone?'<button type="button" id="rubPhone" aria-pressed="false">СБП<br>по номеру</button>':''}
         <button type="button" id="rubAlerts" aria-pressed="false">DonationAlerts</button>
       </div>
+      ${rub&&phone?`<div id="memberTransfer" class="guest-transfer" hidden>
+        <p>В своём банке выберите перевод по СБП на номер телефона. Банк получателя — <b>Т‑Банк</b>.</p>
+        <div><strong id="memberPhone"></strong>
+          <button type="button" id="copyMemberPhone" aria-describedby="memberPhone">Скопировать номер</button>
+        </div>
+        <small id="memberPhoneStatus" role="status">Перед отправкой проверьте получателя и сумму.</small>
+      </div>`:''}
       <p id="instruction"></p>
       <button id="copy"><code></code><span>${t.copy}</span></button>
       <a class="continue" id="pay" target="_blank" rel="noopener noreferrer"><span>${t.pay}</span> ${icon('external')}</a>
