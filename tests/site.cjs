@@ -396,3 +396,23 @@ test('only reviewed JSON listings render, with pinned GitHub releases and escape
   fs.writeFileSync(file,' '.repeat(4097))
   assert.throws(()=>catalog(folder),/4096/)
 })
+
+test('v3.0 renders the release in each language with inline screenshots and a separate installation guide',()=>{
+  const text=fs.readFileSync(path.join(__dirname,'../preview/v3.0/release.md'),'utf8')
+  const [v3]=history([{tag_name:'v3.0',name:'osu!wave v3.0 — Happy New Year',published_at:'2026-12-30T00:00:00Z',body:text}])
+  for(const lang of ['en','ru','ja']){
+    const html=updates({entries:[v3],lang,repo:'https://github.com/tohrumeow/osu-wave',root:'../',icon:()=>'',zoom:'Zoom'})
+    const images=[...html.matchAll(/<img [^>]+src="\.\.\/(release-v3\.0[^"]+)"/g)].map(m=>m[1])
+    assert.equal(new Set(images).size,15)
+    for(const file of images)assert.ok(fs.existsSync(path.join(__dirname,'../docs',file)),file)
+    assert.equal(html.match(/<figcaption>/g).length,10)
+    assert.equal(html.match(/<p>|<li>/g).length,44)
+    assert.doesNotMatch(html,/&lt;img|&lt;!--|discord-start|discord-end|discord-cover/)
+    const home=fs.readFileSync(path.join(__dirname,'../docs',lang==='en'?'':lang,'index.html'),'utf8')
+    if(home.includes('data-version>v3.0')){
+      for(const file of ['osu-wave-android-v3.0.0-168.apk','osu-wave-ios-v3.0.0-168-unsigned.ipa','osu-wave-iphone-install.pdf','osu-wave-v3-update.pdf','SHA256SUMS','osu-wave-linux-x64.AppImage','osu-wave-windows-x64.zip']){
+        assert.ok(home.includes('/download/v3.0/'+file),file)
+      }
+    }
+  }
+})

@@ -3,6 +3,7 @@ const path = require('node:path')
 const v2 = require('./site-v2.cjs')
 
 const v221 = require('./site-v221.cjs')
+const v30 = require('./site-v30.cjs')
 
 const words = {
   en: {
@@ -63,6 +64,7 @@ function history(rows) {
     .map(r => ({
       preview:!!r.prerelease, tag:r.tag_name, releaseTag:revision&&r.tag_name==='v1.03'?'v1.03-r2':r.tag_name, name:(r.name || '').replace(/^o[sz]u!wave\s*/i,'').replace(r.tag_name,'').replace(/^[\s:–—-]+/,''),
       date:new Date(r.published_at).toISOString().slice(0,10), notes:sections(r.body || ''),
+      body:r.tag_name==='v3.0' ? r.body || '' : undefined,
       attachment:(r.body || '').match(/!\[[^\]]*\]\((https:\/\/github\.com\/user-attachments\/assets\/[a-f0-9-]{36})\)/i)?.[1]
     }))
   if (!entries.length) throw Error('No published osu!wave releases found')
@@ -70,6 +72,7 @@ function history(rows) {
 }
 
 function title(entry,lang) {
+  if(entry.tag==='v3.0')return {en:'Happy New Year',ru:'С Новым годом!',ja:'あけましておめでとうございます！'}[lang]
   if(entry.tag==='v2.22.1')return {en:'Phone pairing and World Cup collections',ru:'Подключение телефона и новые турниры OWC',ja:'スマホ接続とワールドカップ'}[lang]
   if(entry.tag==='v2.22')return {en:'Desktop widgets and in-app updates',ru:'Виджеты для рабочего стола и обновления из плеера',ja:'デスクトップウィジェットとアプリ内アップデート'}[lang]
   if(entry.tag==='v2.21')return {en:'Shared mods and the capsule designer',ru:'Общие моды и конструктор капсулы',ja:'ルームの速度設定とカプセルのカスタマイズ'}[lang]
@@ -101,14 +104,15 @@ function updates({entries,lang,repo,root,icon,zoom,previewLabel}) {
       const rows=tag==='v1.0' ? t.first : [notes[lang],notes.en,notes.other,notes.ru,notes.ja].find(list=>list.length) || []
       const heading=escape(title(entry,lang))
       const badge=entry.preview ? {en:'Pre-release',ru:'Предрелиз',ja:'プレビュー'}[lang] : t.latest
-      const detailed=tag==='v2.21'
+      const article=tag==='v3.0'?v30.article(entry.body||'',lang,root,escape,zoom):''
+      const detailed=tag==='v2.21'||!!article
       const image=detailed?'':screenshot(entry,lang,root)
       const formatted=new Date(date).toLocaleDateString(lang,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
       return `<article id="${tag}" class="release${detailed?' release-detail':''}">
       <div>
         <div class="stamp"><a href="#${tag}">${tag}</a><time datetime="${date}">${formatted}</time>${entry.preview||i===0?'<strong>'+badge+'</strong>':''}</div>
         <h2>${heading}</h2>
-        ${detailed?v221.article(lang,root,escape,zoom):rows.length?'<ul>'+rows.map(line=>'<li>'+escape(line)+'</li>').join('')+'</ul>':''}${tag==='v2.0'?`
+        ${article||(detailed?v221.article(lang,root,escape,zoom):rows.length?'<ul>'+rows.map(line=>'<li>'+escape(line)+'</li>').join('')+'</ul>':'')}${tag==='v2.0'?`
         <a class="source" href="../v2/">${v2.labels[lang].link}${icon('down')}</a>`:''}
         <a class="source" href="${repo}/releases/tag/${entry.releaseTag}">${t.link}${icon('external')}</a>
       </div>${image?`

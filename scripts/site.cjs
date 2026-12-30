@@ -9,7 +9,8 @@ const releasesFile = process.env.RELEASES_FILE
 const entries = history(JSON.parse(fs.readFileSync(releasesFile || path.join(__dirname,'releases.json'),'utf8')))
 const version = entries[0].tag
 const v2Published = entries.some(entry=>entry.tag==='v2.0' && !entry.preview)
-const current222 = version==='v2.22' || version==='v2.22.1'
+const current30 = version==='v3.0'
+const current222 = current30 || version==='v2.22' || version==='v2.22.1'
 const current221 = current222 || version==='v2.21'
 const current21 = current221 || version==='v2.1'
 const showV2 = current21 || version==='v2.0' || version.startsWith('v1.')
@@ -187,14 +188,14 @@ for(const [lang,t] of Object.entries(contents)) for(const route of routes){
   const updateLink=route==='updates/'?'./':(home||'./')+'updates/'
   const section=route.slice(0,-1)
   const communityPage=section==='developers'||section==='extensions'
-  const v2Shot = current221?'site/v221/tablet-player.png':current21?'site/tablet-player.jpg':'release-v2.0-'+lang+'.png'
+  const v2Shot = current30?'release-v3.0.png':current221?'site/v221/tablet-player.png':current21?'site/tablet-player.jpg':'release-v2.0-'+lang+'.png'
   const files = repo+'/releases/download/'+(current21?version:'v2.0')+'/'
   const appleFiles=current222?repo+'/releases/download/v2.21/':files
-  const highlight=current21?entries[0].notes[lang].slice(0,current222?4:3):t.v2.points
+  const highlight=current21?entries[0].notes[lang].slice(0,current222&&!current30?4:3):t.v2.points
   const stamp=current21?t.v2.published.replace('v2.0',version):v2Published?t.v2.published:t.v2.preview
   const ios = {
-    file:current21&&!gallery?appleFiles+'osu-wave-ios-v2.1.93-93-unsigned.ipa':repo+'/releases/download/v2.0/osu-wave-ios-v2-42-unsigned.ipa',
-    guide:repo+'/blob/main/mobile/ios/README.md#'+(lang==='en'?'english':lang),
+    file:current30&&!gallery?files+'osu-wave-ios-v3.0.0-168-unsigned.ipa':current21&&!gallery?appleFiles+'osu-wave-ios-v2.1.93-93-unsigned.ipa':repo+'/releases/download/v2.0/osu-wave-ios-v2-42-unsigned.ipa',
+    guide:current30&&!gallery?files+'osu-wave-iphone-install.pdf':repo+'/blob/main/mobile/ios/README.md#'+(lang==='en'?'english':lang),
     screens:repo+'/blob/main/mobile/ios/README.md#screenshots'
   }
   const localeLinks = [...locales,'x-default'].map(l=>`<link rel="alternate" hreflang="${l}" href="${url(l==='x-default'?'en':l)+route}">`).join('\n')
@@ -291,15 +292,16 @@ ${communityPage ? community.render({lang,route,root,icon,repo,items}) : supportP
         <details class="platform-files">
           <summary>Android · iOS · Linux · macOS${current221?" · ZIP":""}${icon('down')}</summary>
           <div>
-            <a href="${current222?repo+"/releases/download/v2.22/osu-wave-android-v2.22-161.apk":current221?files+'osu-wave-android-v2.21.apk':files+(current21?'osu-wave-android-v2.1.0-94.apk':'osu-wave-android-v2-43.apk')}">Android <b>.apk</b></a>
-            <a href="${ios.file}">iPhone &amp; iPad · 16+ <b>${current221?"v2.1 · ":""}.ipa</b></a>
+            <a href="${current30?files+'osu-wave-android-v3.0.0-168.apk':current222?repo+"/releases/download/v2.22/osu-wave-android-v2.22-161.apk":current221?files+'osu-wave-android-v2.21.apk':files+(current21?'osu-wave-android-v2.1.0-94.apk':'osu-wave-android-v2-43.apk')}">Android <b>.apk</b></a>
+            <a href="${ios.file}">iPhone &amp; iPad · 16+ <b>${current221&&!current30?"v2.1 · ":""}.ipa</b></a>
+            ${current30?`<a href="${ios.guide}">${({en:"iPhone installation guide",ru:"Установка на iPhone",ja:"iPhone インストールガイド"})[lang]} <b>PDF</b></a>`:""}
             <a href="${files}osu-wave-linux-x64.AppImage">Linux x64 <b>${current221&&!current222?"v2.1 · ":""}.AppImage</b></a>
             <a href="${appleFiles}osu-wave-macos-arm64.dmg">macOS · Apple silicon <b>${current221?"v2.1 · ":""}.dmg</b></a>
             <a href="${appleFiles}osu-wave-macos-x64.dmg">macOS · Intel <b>${current221?"v2.1 · ":""}.dmg</b></a>
             ${current221?`<a href="${files}osu-wave-windows-x64.zip">Windows x64 <b>.zip</b></a>`:""}
           </div>
-          ${current222?`<p>${escape(({ru:'Если у вас v2.22, откройте «Обновления» и нажмите «Проверить», затем «Обновить». Для более ранних версий установите актуальную версию вручную один раз.',en:'On v2.22, select Check now and Update in Settings → Updates. On older versions, install the latest version manually once.',ja:'v2.22 では設定から更新できます。旧バージョンの場合は一度だけ手動でインストールしてください。'})[lang])}</p>`:current221?`<p>${({en:"If Android doesn’t show the update, install the APK over your existing app.",ru:"Если Android не предлагает обновление, установите APK поверх приложения.",ja:"Android で更新が表示されない場合は、既存のアプリに APK を上書きインストールしてください。"})[lang]}</p>`:""}
-          <a href="${current21?repo+'/releases/tag/'+version+'#sha256':report(lang)}">SHA-256</a> · <a href="${ios.guide}">${({en:'Sign the IPA before installing',ru:'Как подписать IPA перед установкой',ja:'IPA の署名とインストール'})[lang]}</a>
+          ${current30?`<p>${({en:'Sign the IPA before installing it on iPhone or iPad.',ru:'Перед установкой на iPhone или iPad подпишите IPA.',ja:'iPhone または iPad にインストールする前に IPA に署名してください。'})[lang]}</p>`:current222?`<p>${escape(({ru:'Если у вас v2.22, откройте «Обновления» и нажмите «Проверить», затем «Обновить». Для более ранних версий установите актуальную версию вручную один раз.',en:'On v2.22, select Check now and Update in Settings → Updates. On older versions, install the latest version manually once.',ja:'v2.22 では設定から更新できます。旧バージョンの場合は一度だけ手動でインストールしてください。'})[lang])}</p>`:current221?`<p>${({en:"If Android doesn’t show the update, install the APK over your existing app.",ru:"Если Android не предлагает обновление, установите APK поверх приложения.",ja:"Android で更新が表示されない場合は、既存のアプリに APK を上書きインストールしてください。"})[lang]}</p>`:""}
+          <a href="${current30?files+'SHA256SUMS':current21?repo+'/releases/tag/'+version+'#sha256':report(lang)}">SHA-256</a> · ${current30?`<a href="${files}osu-wave-v3-update.pdf">${({en:"Windows report",ru:"Отчёт по Windows",ja:"Windows 版レポート"})[lang]} (PDF)</a>`:`<a href="${ios.guide}">${({en:'Sign the IPA before installing',ru:'Как подписать IPA перед установкой',ja:'IPA の署名とインストール'})[lang]}</a>`}
         </details>`:''}
       </div>
       <div class="player" aria-label="${t.demo}" role="group">
@@ -335,11 +337,11 @@ ${communityPage ? community.render({lang,route,root,icon,repo,items}) : supportP
   ${showV2?`<section class="wrap release" id="v2">
     <div>
       <div class="stamp"><a href="#v2">${stamp}</a></div>
-      <h2>${current222?title(entries[0],lang):current21?'Connect &amp; Listen Together':'Listen Together'}</h2>
+      <h2>${current222?escape(title(entries[0],lang)):current21?'Connect &amp; Listen Together':'Listen Together'}</h2>
       <ul>${highlight.map(line=>'<li>'+escape(line)+'</li>').join('')}</ul>
       <a class="source" href="${current21?'./updates/#'+version:'./v2/'}">${current21?words[lang].heading:v2.labels[lang].link}${icon('down')}</a>
     </div>
-    ${current21?`<div class="device-pair">${(current221?['v221/tablet-player.png','v221/phone-library.png']:['tablet-player.jpg','phone-room.jpg']).map((file,i)=>`<a class="release-image" href="${root}site/${file}"><img class="shot" loading="lazy" src="${root}site/${file}" alt="osu!wave · ${current221?(i?"Android phone":"Android tablet"):i?'Listen Together':'Connect'}"></a>`).join('')}</div>`:`<a class="release-image" href="${root}${v2.screenshot('room',lang)}" aria-label="${t.zoom} · Listen Together"><img class="shot" loading="lazy" src="${root}${v2.screenshot('room',lang)}" width="1160" height="760" alt="Listen Together · nuphory / absolute"></a>`}
+    ${current30?`<a class="release-image" href="${root}${v2Shot}" aria-label="${t.zoom} · osu!wave v3.0"><img class="shot" loading="lazy" src="${root}${v2Shot}" width="1160" height="760" alt="osu!wave v3.0 · Windows"></a>`:current21?`<div class="device-pair">${(current221?['v221/tablet-player.png','v221/phone-library.png']:['tablet-player.jpg','phone-room.jpg']).map((file,i)=>`<a class="release-image" href="${root}site/${file}"><img class="shot" loading="lazy" src="${root}site/${file}" alt="osu!wave · ${current221?(i?"Android phone":"Android tablet"):i?'Listen Together':'Connect'}"></a>`).join('')}</div>`:`<a class="release-image" href="${root}${v2.screenshot('room',lang)}" aria-label="${t.zoom} · Listen Together"><img class="shot" loading="lazy" src="${root}${v2.screenshot('room',lang)}" width="1160" height="760" alt="Listen Together · nuphory / absolute"></a>`}
   </section>`:''}
   <section id="features" class="wrap explore">
     <div class="section-top"><h2>${t.explore}</h2><a href="${readme}">${t.guide}${icon('external')}</a></div>

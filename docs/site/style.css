@@ -399,6 +399,14 @@ html[data-mode=light] .hero{background:linear-gradient(112deg,#fbfcff,#eaf1ff)}
 
 .platform-files p{max-width:38ch;margin-bottom:12px}
 .release-detail{display:block}
+.release[id="v3.0"] h3{margin:2em 0 .65em;line-height:1.28;font-size:clamp(21px,2.4vw,28px)}
+.release[id="v3.0"] p{line-height:1.7;color:var(--sub)}
+.release[id="v3.0"] p .source{display:inline;margin:0;text-decoration:underline;text-underline-offset:.2em}
+.release-group{margin:24px 0}
+.release-group>div{display:flex;align-items:flex-start;gap:clamp(6px,1.4vw,16px)}
+.release-group .release-image{min-width:0;margin:0}
+.release-group .shot{display:block;width:100%;height:auto}
+.release-group figcaption{text-align:center;text-wrap:pretty;margin-top:12px;color:var(--muted);font-size:14px;line-height:1.5}
 .release-detail>div{max-width:900px;margin-inline:auto}
 .feature-note{margin-top:clamp(28px,4vw,48px)}
 .feature-note+.feature-note{padding-top:clamp(24px,3vw,40px);border-top:1px solid var(--line)}
