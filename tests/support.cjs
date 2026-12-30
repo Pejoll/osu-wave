@@ -256,7 +256,15 @@ test('Support is linked from all three languages and all apps',()=>{
     assert.equal(require('../gateway/support.cjs').minimumEUR,150)
     assert.equal(require('../gateway/support.cjs').minimumRUB,15000)
     const input=support.match(/id="sum"[^>]+value="([^"]+)"/)[1]
-    assert.equal(Number(input.replace(',','.'))*100,require('../gateway/support.cjs').minimumUSD)
+    const rub=lang==='ru/'
+    const limits=require('../gateway/support.cjs')
+    assert.equal(Number(input.replace(',','.'))*100,rub?limits.minimumRUB:limits.minimumUSD)
+    assert.ok(support.includes('id="rub" data-minimum="150" aria-pressed="'+rub+'"'))
+    assert.ok(support.includes('id="usd" data-minimum="'+(rub?'1,50':'1.50')+'" aria-pressed="'+!rub+'"'))
+    if(rub){
+      assert.match(anonymous,/Картой любого банка РФ/)
+      assert.ok(anonymous.indexOf('https://t.tb.ru/')<anonymous.indexOf('https://www.donationalerts.com/'))
+    }
     assert.ok(support.includes('class="feedback starLink" href="https://github.com/tohrumeow/osu-wave"'))
   }
   for(const file of ['src/main.cjs','mobile/android/src/MobileDesign.java','mobile/ios/Sources/Wave.swift'])

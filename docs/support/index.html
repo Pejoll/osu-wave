@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="../site/style.css?v=d536837215f6">
 
 <link rel="stylesheet" href="../site/support.css?v=376b1986b3fc">
-<script defer src="../site/support.js?v=0e644e25bca8"></script>
+<script defer src="../site/support.js?v=9b93957ce6d1"></script>
 <link rel="stylesheet" href="../site/absolute.css?v=d901b9fa404f">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Support osu!wave","description":"I build this unofficial music player on my own. Hearing what you like and where things break is already a huge help. Your feedback helps us make osu!wave better together.","url":"https://tohrumeow.github.io/osu-wave/support/","inLanguage":"en"}</script>
 <script defer src="../site/shared.js?v=4ee1d6ea7027"></script>
@@ -84,7 +84,7 @@
     <div id="anonymous" hidden>
       <p>No osu!wave sign-in, profile link or badge. Your bank or payment provider may show your details to the recipient.</p>
       <a class="continue" href="https://www.donationalerts.com/r/tohru1221" target="_blank" rel="noopener noreferrer">DonationAlerts · $1.50 / €1.50+ <svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
-      <a class="continue bank" href="https://t.tb.ru/pm_short/9gHJZhibO5" target="_blank" rel="noopener noreferrer">Т‑Банк · 150 ₽+ <svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
+      <a class="continue bank" href="https://t.tb.ru/pm_short/9gHJZhibO5" target="_blank" rel="noopener noreferrer"><span>Т‑Банк · 150 ₽+</span> <svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
       <small>Enter the amount at checkout. Use a pseudonym if asked for a nickname.</small>
     </div>
     <div id="deposit" hidden><div class="coins" role="group" aria-label="Currency"><button data-network="TRON · TRC20" data-address="TNtEEFZUNbw4nehW9m9FRqChJkAcieSyds" aria-pressed="true">USDT</button><button data-network="Bitcoin" data-address="12G7ympk82hYbKMTrQ3JTGEe5Uif2BvYcr" aria-pressed="false">BTC</button><button data-network="Ethereum · ERC20" data-address="0x073bcc9c660f4f7fd528f3113c0dd9700726ca45" aria-pressed="false">ETH</button><button data-network="Ethereum · ERC20" data-address="0x073bcc9c660f4f7fd528f3113c0dd9700726ca45" aria-pressed="false">USDC</button></div>
@@ -114,7 +114,7 @@
       <label for="sum">Contribution</label>
       <div class="sumLine">
         <input id="sum" inputmode="decimal" autocomplete="off" value="1.50" maxlength="16" required>
-        <div role="group" aria-label="Currency"><button type="button" id="usd" aria-pressed="true"><span>$ </span>USD</button><button type="button" id="eur" aria-pressed="false"><span>€ </span>EUR</button><button type="button" id="rub" data-minimum="150" aria-pressed="false"><span>₽ </span>RUB</button></div>
+        <div role="group" aria-label="Currency"><button type="button" id="usd" data-minimum="1.50" aria-pressed="true"><span>$ </span>USD</button><button type="button" id="eur" aria-pressed="false"><span>€ </span>EUR</button><button type="button" id="rub" data-minimum="150" aria-pressed="false"><span>₽ </span>RUB</button></div>
       </div>
       <p id="threshold" aria-live="polite">Minimum 1.50 $</p>
       <div class="provider"><b id="provider">DonationAlerts</b><p id="details">DonationAlerts payments are checked automatically using the code in your message.</p></div>
@@ -124,7 +124,7 @@
     <div id="receipt" hidden>
       <h3 id="total"></h3><p id="instruction"></p>
       <button id="copy"><code></code><span>Copy code</span></button>
-      <a class="continue" id="pay" target="_blank" rel="noopener noreferrer">Continue to payment <svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
+      <a class="continue" id="pay" target="_blank" rel="noopener noreferrer"><span>Continue to payment</span> <svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
       <div class="verify"><button id="check">Check status</button><button id="again">Change amount</button></div>
     </div>
     <p id="notice" role="status"></p><small>We store the osu! ID, amount, currency and transaction ID for confirmation. Payment details stay with the payment service.</small>

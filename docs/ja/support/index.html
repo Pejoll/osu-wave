@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="../../site/style.css?v=d536837215f6">
 
 <link rel="stylesheet" href="../../site/support.css?v=376b1986b3fc">
-<script defer src="../../site/support.js?v=0e644e25bca8"></script>
+<script defer src="../../site/support.js?v=9b93957ce6d1"></script>
 <link rel="stylesheet" href="../../site/absolute.css?v=d901b9fa404f">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"osu!wave を応援","description":"この非公式プレーヤーは私が一人で開発しています。気に入った点や不具合を教えていただくだけで十分な応援になります。みなさんと一緒に改善していきたいです。","url":"https://tohrumeow.github.io/osu-wave/ja/support/","inLanguage":"ja"}</script>
 <script defer src="../../site/shared.js?v=4ee1d6ea7027"></script>
@@ -84,7 +84,7 @@
     <div id="anonymous" hidden>
       <p>ログインやプロフィールとの紐付けは不要です。バッジは付きません。銀行や決済サービスが送金者情報を受取人に表示する場合があります。</p>
       <a class="continue" href="https://www.donationalerts.com/r/tohru1221" target="_blank" rel="noopener noreferrer">DonationAlerts · $1.50 / €1.50+ <svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
-      <a class="continue bank" href="https://t.tb.ru/pm_short/9gHJZhibO5" target="_blank" rel="noopener noreferrer">Т‑Банк · 150 ₽+ <svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
+      <a class="continue bank" href="https://t.tb.ru/pm_short/9gHJZhibO5" target="_blank" rel="noopener noreferrer"><span>Т‑Банк · 150 ₽+</span> <svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
       <small>決済ページで金額を入力してください。名前を求められたらニックネームをお使いください。</small>
     </div>
     <div id="deposit" hidden><div class="coins" role="group" aria-label="通貨"><button data-network="TRON · TRC20" data-address="TNtEEFZUNbw4nehW9m9FRqChJkAcieSyds" aria-pressed="true">USDT</button><button data-network="Bitcoin" data-address="12G7ympk82hYbKMTrQ3JTGEe5Uif2BvYcr" aria-pressed="false">BTC</button><button data-network="Ethereum · ERC20" data-address="0x073bcc9c660f4f7fd528f3113c0dd9700726ca45" aria-pressed="false">ETH</button><button data-network="Ethereum · ERC20" data-address="0x073bcc9c660f4f7fd528f3113c0dd9700726ca45" aria-pressed="false">USDC</button></div>
@@ -114,7 +114,7 @@
       <label for="sum">支援金額</label>
       <div class="sumLine">
         <input id="sum" inputmode="decimal" autocomplete="off" value="1.50" maxlength="16" required>
-        <div role="group" aria-label="通貨"><button type="button" id="usd" aria-pressed="true"><span>$ </span>USD</button><button type="button" id="eur" aria-pressed="false"><span>€ </span>EUR</button><button type="button" id="rub" data-minimum="150" aria-pressed="false"><span>₽ </span>RUB</button></div>
+        <div role="group" aria-label="通貨"><button type="button" id="usd" data-minimum="1.50" aria-pressed="true"><span>$ </span>USD</button><button type="button" id="eur" aria-pressed="false"><span>€ </span>EUR</button><button type="button" id="rub" data-minimum="150" aria-pressed="false"><span>₽ </span>RUB</button></div>
       </div>
       <p id="threshold" aria-live="polite">最低額 1.50 $</p>
       <div class="provider"><b id="provider">DonationAlerts</b><p id="details">DonationAlerts はメッセージのコードで自動確認されます。</p></div>
@@ -124,7 +124,7 @@
     <div id="receipt" hidden>
       <h3 id="total"></h3><p id="instruction"></p>
       <button id="copy"><code></code><span>コードをコピー</span></button>
-      <a class="continue" id="pay" target="_blank" rel="noopener noreferrer">支払いに進む <svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
+      <a class="continue" id="pay" target="_blank" rel="noopener noreferrer"><span>支払いに進む</span> <svg class="icon external" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
       <div class="verify"><button id="check">ステータスを確認</button><button id="again">金額を変更</button></div>
     </div>
     <p id="notice" role="status"></p><small>確認用に osu! ID、金額、通貨、取引番号を保存します。決済情報は決済サービスで管理されます。</small>

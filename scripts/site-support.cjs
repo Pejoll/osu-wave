@@ -16,7 +16,8 @@ const copy={
     badge:'Выберите «Со значком» и войдите через osu!. После подтверждения перевода значок Supporter появится в профиле osu!wave. Статус на osu.ppy.sh останется прежним.',
     amount:'Сумма поддержки',currency:'Валюта',login:'Войти через osu!',logout:'Сменить аккаунт',create:'Поддержать автора',
     hint:'Чтобы получить значок, войдите в тот же аккаунт osu!, что и в плеере.',
-    usd:'Перевод подтвердится автоматически по коду в сообщении.',rub:'Я проверяю переводы в Т‑Банке вручную. Сохраните чек и код заявки.',
+    bank:'Картой любого банка РФ',
+    usd:'Перевод подтвердится автоматически по коду в сообщении.',rub:'Перевод через сбор Т‑Банка. Я проверяю платежи вручную. Сохраните чек и код заявки.',
     pay:'Перейти к оплате',again:'Изменить сумму',copy:'Скопировать код',sent:'Код скопирован',min:'Минимум',wait:'Ожидаем подтверждения',
     use:'На странице оплаты укажите ту же сумму и валюту. Вставьте этот код в текст сообщения без других слов.',
     manual:'Укажите код в комментарии к переводу. Если поля нет, сообщите мне код, время и сумму в Telegram. Не публикуйте чек и данные карты.',
@@ -96,7 +97,11 @@ function deposit(t){
 }
 function page(lang,icon,telegram,repo){
   const t=copy[lang]
-  const minimum=lang==='ru'?'1,50':'1.50'
+  const rub=lang==='ru'
+  const minimum=rub?'1,50':'1.50'
+  const bank=t.bank||'Т‑Банк'
+  const card=`<a class="continue bank" href="https://t.tb.ru/pm_short/9gHJZhibO5" target="_blank" rel="noopener noreferrer"><span>${bank} · 150 ₽+</span> ${icon('external')}</a>`
+  const alerts=`<a class="continue" href="https://www.donationalerts.com/r/tohru1221" target="_blank" rel="noopener noreferrer">DonationAlerts · $1.50 / €1.50+ ${icon('external')}</a>`
   return `<div class="hero support-stage"><main class="giving wrap" id="top">
   <article>
     <details class="story" open>
@@ -120,8 +125,8 @@ function page(lang,icon,telegram,repo){
     </div>
     <div id="anonymous" hidden>
       <p>${t.noAccount}</p>
-      <a class="continue" href="https://www.donationalerts.com/r/tohru1221" target="_blank" rel="noopener noreferrer">DonationAlerts · $1.50 / €1.50+ ${icon('external')}</a>
-      <a class="continue bank" href="https://t.tb.ru/pm_short/9gHJZhibO5" target="_blank" rel="noopener noreferrer">Т‑Банк · 150 ₽+ ${icon('external')}</a>
+      ${rub?card:alerts}
+      ${rub?alerts:card}
       <small>${t.direct}</small>
     </div>
     <div id="deposit" hidden>${deposit(t)}</div>
@@ -134,18 +139,18 @@ function page(lang,icon,telegram,repo){
     <form id="gift">
       <label for="sum">${t.amount}</label>
       <div class="sumLine">
-        <input id="sum" inputmode="decimal" autocomplete="off" value="${minimum}" maxlength="16" required>
-        <div role="group" aria-label="${t.currency}"><button type="button" id="usd" aria-pressed="true"><span>$ </span>USD</button><button type="button" id="eur" aria-pressed="false"><span>€ </span>EUR</button><button type="button" id="rub" data-minimum="150" aria-pressed="false"><span>₽ </span>RUB</button></div>
+        <input id="sum" inputmode="decimal" autocomplete="off" value="${rub?'150':minimum}" maxlength="16" required>
+        <div role="group" aria-label="${t.currency}"><button type="button" id="usd" data-minimum="${minimum}" aria-pressed="${!rub}"><span>$ </span>USD</button><button type="button" id="eur" aria-pressed="false"><span>€ </span>EUR</button><button type="button" id="rub" data-minimum="150" aria-pressed="${rub}"><span>₽ </span>RUB</button></div>
       </div>
-      <p id="threshold" aria-live="polite">${t.min} ${minimum} $</p>
-      <div class="provider"><b id="provider">DonationAlerts</b><p id="details">${t.usd}</p></div>
+      <p id="threshold" aria-live="polite">${t.min} ${rub?'150 ₽':minimum+' $'}</p>
+      <div class="provider"><b id="provider">${rub?bank:'DonationAlerts'}</b><p id="details">${rub?t.rub:t.usd}</p></div>
       <p id="loginHint">${t.hint}</p>
       <button class="continue" id="go">${t.login}</button>
     </form>
     <div id="receipt" hidden>
       <h3 id="total"></h3><p id="instruction"></p>
       <button id="copy"><code></code><span>${t.copy}</span></button>
-      <a class="continue" id="pay" target="_blank" rel="noopener noreferrer">${t.pay} ${icon('external')}</a>
+      <a class="continue" id="pay" target="_blank" rel="noopener noreferrer"><span>${t.pay}</span> ${icon('external')}</a>
       <div class="verify"><button id="check">${t.check}</button><button id="again">${t.again}</button></div>
     </div>
     <p id="notice" role="status"></p><small>${t.privacy}</small>

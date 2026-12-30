@@ -47,8 +47,10 @@
   const b64=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
   const amount=()=>el('sum').value.trim().replace(',','.')
   const money=(n,c)=>new Intl.NumberFormat(lang,{style:'currency',currency:c,minimumFractionDigits:c==='RUB'?0:2}).format(n/100)
-  const usdMinimum=Number(el('sum').defaultValue.replace(',','.'))
-  let session=read(key),currency='USD',minimum=usdMinimum,pending,polls=0,checking=false,poll,revision=0
+  const usdDefault=el('usd').dataset.minimum
+  const usdMinimum=Number(usdDefault.replace(',','.'))
+  const defaultCurrency=el('rub').getAttribute('aria-pressed')==='true'?'RUB':'USD'
+  let session=read(key),currency=defaultCurrency,minimum,pending,polls=0,checking=false,poll,revision=0
   const notice=text=>el('notice').textContent=text
   function user(){
     el('member').hidden=!session
@@ -85,11 +87,11 @@
     const rub=c==='RUB'
     notice('')
     for(const unit of ['USD','EUR','RUB'])el(unit.toLowerCase()).setAttribute('aria-pressed',String(c===unit))
-    el('provider').textContent=rub?'Т‑Банк':'DonationAlerts'
+    el('provider').textContent=rub?(t.bank||'Т‑Банк'):'DonationAlerts'
     el('details').textContent=rub?t.rub:t.usd
     minimum=rub?Number(el('rub').dataset.minimum):usdMinimum
     el('threshold').textContent=t.min+' '+money(minimum*100,c)
-    el('sum').value=value||(rub?minimum:el('sum').defaultValue)
+    el('sum').value=value||(rub?minimum:usdDefault)
   }
   el('quote').onclick=async()=>{
     const coin=document.querySelector('.coins [aria-pressed=true]').textContent
@@ -154,6 +156,7 @@
     const target=rub?'https://t.tb.ru/pm_short/9gHJZhibO5':'https://www.donationalerts.com/r/tohru1221'
     if(item.url!==target)throw Error('provider')
     el('pay').href=target
+    el('pay').querySelector('span').textContent=rub&&t.bank?t.bank:t.pay
     el('total').textContent=money(item.cents,item.currency)+' · '+(rub?'Т‑Банк':'DonationAlerts')
     el('instruction').textContent=(rub?t.manual:t.use)+' '+t.min+' '+money(item.minimum_cents,item.currency)+'.'
     el('copy').querySelector('code').textContent=item.code
@@ -238,7 +241,7 @@
     user()
     const draft=read(key+'-draft')
     sessionStorage.removeItem(key+'-draft')
-    select(draft?.currency||'USD',draft?.amount)
+    select(draft?.currency||defaultCurrency,draft?.amount)
     await check(true)
     if(!pending&&optionFor(draft?.coin)){
       el('crypto').click();optionFor(draft.coin).click();el('dollars').value=draft.dollars
