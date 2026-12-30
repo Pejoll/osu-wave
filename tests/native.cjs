@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const native=require('../src/native.cjs')
 
-test('native Rust addon loads and matches JS parity across parsers and audio analysis',t=>{
+test('native Rust addon loads and matches JS parity across parsers and audio analysis',async t=>{
   if(process.env.OSUWAVE_NO_NATIVE==='1')return t.skip('OSUWAVE_NO_NATIVE=1')
   assert.ok(native,'expected native/osu-wave-native.node to be built')
 
@@ -36,7 +36,7 @@ test('native Rust addon loads and matches JS parity across parsers and audio ana
   for(let i=0;i<samples;i++)wav.writeInt16LE(Math.round(12000*Math.sin(i*0.09)+5000*Math.sin(i*0.23)),44+i*2)
   const wavFile=path.join(dir,'tone.wav')
   fs.writeFileSync(wavFile,wav)
-  const analysis=native.decodeAudioFile(wavFile)
+  const analysis=await native.decodeAudioFile(wavFile)
   assert.ok(analysis)
   assert.equal(analysis.sampleRate,16000)
   assert.equal(analysis.peaks.length,1200)

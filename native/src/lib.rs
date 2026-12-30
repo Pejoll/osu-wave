@@ -1118,16 +1118,22 @@ pub struct AudioAnalysis {
   pub duration: f64,
 }
 
-#[napi]
-pub fn decode_audio_file(file_path: String) -> Option<AudioAnalysis> {
-  let meta = fs::metadata(&file_path).ok()?;
+pub struct DecodedAudio {
+  peaks: Vec<f32>,
+  mono_8k: Vec<f32>,
+  sample_rate: u32,
+  duration: f64,
+}
+
+fn decode_audio_inner(file_path: &str) -> Option<DecodedAudio> {
+  let meta = fs::metadata(file_path).ok()?;
   if !meta.is_file() || meta.len() == 0 || meta.len() > 33_554_432 {
     return None;
   }
-  let file = File::open(&file_path).ok()?;
+  let file = File::open(file_path).ok()?;
   let mss = MediaSourceStream::new(Box::new(file), Default::default());
   let mut hint = Hint::new();
-  if let Some(ext) = Path::new(&file_path).extension().and_then(|e| e.to_str()) {
+  if let Some(ext) = Path::new(file_path).extension().and_then(|e| e.to_str()) {
     hint.with_extension(ext);
   }
   let probed = symphonia::default::get_probe()
@@ -1244,10 +1250,38 @@ pub fn decode_audio_file(file_path: String) -> Option<AudioAnalysis> {
   }
 
   let duration = (mono.len() as f64) / (sample_rate as f64);
-  Some(AudioAnalysis {
-    peaks: Float32Array::new(peaks),
-    mono_8k: Float32Array::new(mono_8k),
+  Some(DecodedAudio {
+    peaks,
+    mono_8k,
     sample_rate,
     duration,
   })
+}
+
+pub struct DecodeAudioTask {
+  file_path: String,
+}
+
+#[napi]
+impl Task for DecodeAudioTask {
+  type Output = Option<DecodedAudio>;
+  type JsValue = Option<AudioAnalysis>;
+
+  fn compute(&mut self) -> Result<Self::Output> {
+    Ok(decode_audio_inner(&self.file_path))
+  }
+
+  fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
+    Ok(output.map(|d| AudioAnalysis {
+      peaks: Float32Array::new(d.peaks),
+      mono_8k: Float32Array::new(d.mono_8k),
+      sample_rate: d.sample_rate,
+      duration: d.duration,
+    }))
+  }
+}
+
+#[napi]
+pub fn decode_audio_file(file_path: String) -> AsyncTask<DecodeAudioTask> {
+  AsyncTask::new(DecodeAudioTask { file_path })
 }
