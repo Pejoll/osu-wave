@@ -1,7 +1,11 @@
 const copy={
   ru:{
+    preferred:'Рекомендуем',rubChoice:'Способ перевода в рублях',daPay:'Открыть DonationAlerts',
+    daRub:'Выберите RUB, укажите сумму заявки и вставьте код в текст сообщения. Я проверю перевод вручную. Если RUB нет в списке, выберите сбор Т‑Банка.',
+    daGuest:'Для перевода в рублях рекомендуем сбор Т‑Банка. В DonationAlerts выберите RUB, если он доступен.',
+    connectionError:'Нет связи с osu!wave. Проверьте подключение и обновите страницу перед переводом.',limit:'Слишком много запросов. Повторите через минуту.',
     exact:'Для значка отправьте точную сумму после комиссии. Зачисление должно пройти за 24 часа. Не округляйте. Если уже отправили, не платите повторно.',
-    until:'Зачислить до',expired:'Срок заявки истёк. Не переводите по этим реквизитам.',quote:'Получить сумму в криптовалюте',problem:'Не удалось проверить адрес, сеть или минимальную сумму Bybit. Не отправляйте перевод.',
+    until:'Зачислить до',expired:'Срок заявки истёк. Не переводите по этим реквизитам.',quote:'Получить сумму в криптовалюте',problem:'Не удалось получить подтверждённую сумму для перевода. Попробуйте позже. Пока не отправляйте средства.',
     anonymousCrypto:'Без значка',withCrypto:'Получить значок',chooseCrypto:'Выберите монету. Сумма указана в долларах США. Для распознавания платежа добавится до 0,05 $ по курсу в USDT.',
     named:'Со значком',anon:'Анонимно',crypto:'Криптовалюта',
     noAccount:'Без входа в osu!wave и без значка. Перевод не привязывается к профилю. Банк или платёжный сервис может показать получателю данные отправителя.',
@@ -17,7 +21,7 @@ const copy={
     amount:'Сумма поддержки',currency:'Валюта',login:'Войти через osu!',logout:'Сменить аккаунт',create:'Поддержать автора',
     hint:'Чтобы получить значок, войдите в тот же аккаунт osu!, что и в плеере.',
     bank:'Картой любого банка РФ',
-    usd:'Перевод подтвердится автоматически по коду в сообщении.',rub:'Перевод через сбор Т‑Банка. Я проверяю платежи вручную. Сохраните чек и код заявки.',
+    usd:'Перевод подтвердится автоматически по коду в сообщении.',rub:'Рекомендуем сбор Т‑Банка. Можно выбрать DonationAlerts, если там доступен RUB. Я проверяю рублёвые переводы вручную.',
     pay:'Перейти к оплате',again:'Изменить сумму',copy:'Скопировать код',sent:'Код скопирован',min:'Минимум',wait:'Ожидаем подтверждения',
     use:'На странице оплаты укажите ту же сумму и валюту. Вставьте этот код в текст сообщения без других слов.',
     manual:'Укажите код в комментарии к переводу. Если поля нет, сообщите мне код, время и сумму в Telegram. Не публикуйте чек и данные карты.',
@@ -25,8 +29,12 @@ const copy={
     privacy:'Для подтверждения сохраняются ID osu!, сумма, валюта и номер операции. Платёжные данные остаются у выбранного сервиса.'
   },
   en:{
+    preferred:'Recommended',rubChoice:'Ruble payment method',daPay:'Open DonationAlerts',
+    daRub:'Choose RUB, enter the amount shown and paste the code as your message. I check these transfers manually. If RUB is missing, use T‑Bank.',
+    daGuest:'I recommend T‑Bank for rubles. On DonationAlerts, select RUB if available.',
+    connectionError:'Cannot reach osu!wave. Check your connection and reload before paying.',limit:'Too many requests. Try again in a minute.',
     exact:'Send the exact amount after fees for the badge. Credit must arrive within 24 hours. Do not round or pay twice.',
-    until:'Credit by',expired:'This request has expired. Do not pay.',quote:'Get exact crypto amount',problem:'Could not verify the Bybit address, network or minimum deposit. Do not send funds.',
+    until:'Credit by',expired:'This request has expired. Do not pay.',quote:'Get exact crypto amount',problem:'Could not confirm the exact amount. Try again later. Do not send funds yet.',
     anonymousCrypto:'No badge',withCrypto:'Get a badge',chooseCrypto:'Select a coin. Enter USD. A unique amount adds up to $0.05 at the USDT rate.',
     named:'With badge',anon:'Anonymous',crypto:'Crypto',
     noAccount:'No osu!wave sign-in, profile link or badge. Your bank or payment provider may show your details to the recipient.',
@@ -41,7 +49,7 @@ const copy={
     badge:'Choose “With badge” and sign in with osu! to receive a Supporter badge in osu!wave after confirmation. Your status on osu.ppy.sh stays the same.',
     amount:'Contribution',currency:'Currency',login:'Sign in with osu!',logout:'Switch account',create:'Support the creator',
     hint:'Sign in with the osu! account you use in the player so the badge goes to your profile.',
-    usd:'DonationAlerts payments are checked automatically using the code in your message.',rub:'I check T‑Bank transfers manually. Keep your receipt and request code.',
+    usd:'DonationAlerts payments are checked automatically using the code in your message.',rub:'I recommend T‑Bank. You can also use DonationAlerts if RUB is available. I check ruble transfers manually.',
     pay:'Continue to payment',again:'Change amount',copy:'Copy code',sent:'Code copied',min:'Minimum',wait:'Waiting for confirmation',
     use:'Enter the same amount and currency at checkout. Paste this code as the entire text message.',
     manual:'Transfer the amount shown. Include the code as a comment if possible. Otherwise, contact me on Telegram with the code, time and amount. Keep your receipt and card details private.',
@@ -49,8 +57,12 @@ const copy={
     privacy:'We store the osu! ID, amount, currency and transaction ID for confirmation. Payment details stay with the payment service.'
   },
   ja:{
+    preferred:'おすすめ',rubChoice:'ルーブルでの送金方法',daPay:'DonationAlerts を開く',
+    daRub:'RUB を選択し、表示金額を入力してコードをメッセージに貼り付けてください。作者が手動で確認します。RUB がない場合は T‑Bank をご利用ください。',
+    daGuest:'ルーブルでの送金には T‑Bank がおすすめです。DonationAlerts では選択肢に RUB があれば選んでください。',
+    connectionError:'osu!wave に接続できません。送金する前に接続を確認し、ページを再読み込みしてください。',limit:'リクエストが多すぎます。1分後にもう一度お試しください。',
     exact:'手数料を引いた後の金額が表示と一致し、24時間以内に着金する必要があります。端数処理や二重送金はしないでください。',
-    until:'着金期限',expired:'期限切れです。送金しないでください。',quote:'送金額を確認',problem:'Bybit のアドレス、ネットワーク、最低入金額を確認できません。送金しないでください。',
+    until:'着金期限',expired:'期限切れです。送金しないでください。',quote:'送金額を確認',problem:'送金額を確定できませんでした。送金せずに、後でもう一度お試しください。',
     anonymousCrypto:'バッジなし',withCrypto:'バッジを受け取る',chooseCrypto:'通貨を選び、米ドルで入力してください。識別用に USDT 換算で最大 0.05 ドルが追加されます。',
     named:'バッジ付き',anon:'匿名',crypto:'暗号資産',
     noAccount:'ログインやプロフィールとの紐付けは不要です。バッジは付きません。銀行や決済サービスが送金者情報を受取人に表示する場合があります。',
@@ -65,7 +77,7 @@ const copy={
     badge:'「バッジ付き」を選び、osu! でログインすると、入金確認後に osu!wave で Supporter バッジが付きます。osu.ppy.sh のステータスは変わりません。',
     amount:'支援金額',currency:'通貨',login:'osu! でログイン',logout:'アカウントを切り替える',create:'作者を応援',
     hint:'バッジを受け取るにはプレーヤーと同じ osu! アカウントでログインしてください。',
-    usd:'DonationAlerts はメッセージのコードで自動確認されます。',rub:'T‑Bank の振込は手動で確認します。領収書とコードを保管してください。',
+    usd:'DonationAlerts はメッセージのコードで自動確認されます。',rub:'T‑Bank がおすすめです。RUB を選択できる場合は DonationAlerts も利用できます。ルーブルでの送金は手動で確認します。',
     pay:'支払いに進む',again:'金額を変更',copy:'コードをコピー',sent:'コピーしました',min:'最低額',wait:'確認待ち',
     use:'決済画面でも同じ金額と通貨を指定し、メッセージにはこのコードだけを入力してください。',
     manual:'表示金額を振り込み、コメント欄があればコードを記入してください。なければ Telegram でコード、日時、金額をお知らせください。領収書やカード情報を公開しないでください。',
@@ -113,7 +125,7 @@ function page(lang,icon,telegram,repo,phone=process.env.WAVE_RU_GUEST_PHONE||'')
   const minimum=rub?'1,50':'1.50'
   const bank=t.bank||'Т‑Банк'
   const card=`<a class="continue bank" href="https://t.tb.ru/pm_short/9gHJZhibO5" target="_blank" rel="noopener noreferrer"><span>${bank} · 150 ₽+</span> ${icon('external')}</a>`
-  const alerts=`<a class="continue" href="https://www.donationalerts.com/r/tohru1221" target="_blank" rel="noopener noreferrer">DonationAlerts · $1.50 / €1.50+ ${icon('external')}</a>`
+  const alerts=`<a class="continue" href="https://www.donationalerts.com/r/tohru1221" target="_blank" rel="noopener noreferrer">DonationAlerts · ₽ / $ / € ${icon('external')}</a>`
   return `<div class="hero support-stage"><main class="giving wrap" id="top">
   <article>
     <details class="story" open>
@@ -139,7 +151,7 @@ function page(lang,icon,telegram,repo,phone=process.env.WAVE_RU_GUEST_PHONE||'')
       <p>${t.noAccount}</p>
       ${rub?card:alerts}${rub&&phone?guestTransfer(phone):''}
       ${rub?alerts:card}
-      <small>${t.direct}</small>
+      <small>${t.daGuest} ${t.direct}</small>
     </div>
     <div id="deposit" hidden>${deposit(t)}</div>
     <div id="account">
@@ -160,7 +172,12 @@ function page(lang,icon,telegram,repo,phone=process.env.WAVE_RU_GUEST_PHONE||'')
       <button class="continue" id="go">${t.login}</button>
     </form>
     <div id="receipt" hidden>
-      <h3 id="total"></h3><p id="instruction"></p>
+      <h3 id="total"></h3>
+      <div id="rubChoice" class="methods" role="group" aria-label="${t.rubChoice}" hidden>
+        <button type="button" id="fundraiser" aria-pressed="true">${rub?'Сбор Т‑Банка':'T‑Bank'}<br><span>${t.preferred}</span></button>
+        <button type="button" id="rubAlerts" aria-pressed="false">DonationAlerts</button>
+      </div>
+      <p id="instruction"></p>
       <button id="copy"><code></code><span>${t.copy}</span></button>
       <a class="continue" id="pay" target="_blank" rel="noopener noreferrer"><span>${t.pay}</span> ${icon('external')}</a>
       <div class="verify"><button id="check">${t.check}</button><button id="again">${t.again}</button></div>

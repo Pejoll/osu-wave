@@ -40,6 +40,9 @@
     }catch{if(address===el('address').textContent)getSelection().selectAllChildren(el('address'))}
   }
   const api='https://connect.osuwave.app/api/'
+  // Both are production Connect. The registered osu! callback stays on the custom domain.
+  const direct='https://osu-wave-connect.vercel.app/api/'
+  let supportBase=direct,lastCode,submitting=false
   const lang=document.documentElement.lang
   const key='wave-support'
   const read=k=>JSON.parse(sessionStorage.getItem(k)||'null')
@@ -64,20 +67,64 @@
     const headers={}
     if(data)headers['Content-Type']='application/json'
     if(session&&route.startsWith('support'))headers.Authorization='Bearer '+session.session
-    const response=await fetch(api+route,{method:data?'POST':'GET',headers,credentials:'omit',
-      redirect:'error',cache:'no-store',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(15000)})
+    const support=route==='support',auth=route==='osu'
+    const base=support||auth?supportBase:api
+    async function send(origin){
+      let response
+      try{
+        response=await fetch(origin+route,{method:data?'POST':'GET',headers,credentials:'omit',
+          redirect:'error',cache:'no-store',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(15000)})
+      }catch{throw Error('network')}
+      if(response.status===429)throw Error('limit')
+      if(response.headers.get('content-type')?.includes('text/html'))throw Error('network')
+      return response
+    }
+    let response
+    try{response=await send(base)}
+    catch(e){
+      // Only a status read or a new sign-in challenge can be safely repeated.
+      if(e.message!=='network'||!(support&&!data||auth&&data.action==='begin'))throw e
+      const alternate=base===direct?api:direct
+      response=await send(alternate)
+      if(response.ok)supportBase=alternate
+    }
     if(response.status===401){
       if(headers.Authorization!=='Bearer '+session?.session)throw Error('login')
       session=null;sessionStorage.removeItem(key);user();throw Error('login')
     }
     if(!response.ok)throw Error('server')
-    return response.json()
+    try{return await response.json()}catch{throw Error('network')}
+  }
+  function failure(e,crypto=false){
+    if(e.message==='login')return t.againLogin
+    if(e.message==='network')return t.connectionError
+    if(e.message==='limit')return t.limit
+    return crypto?t.problem:t.error
+  }
+  async function createOrder(value,unit){
+    const current=session
+    const restored=checking&&await checking
+    if(!current||current!==session)throw Error('login')
+    if(restored?.pending&&restored.pending.currency===unit&&
+       restored.pending.cents===Math.round(Number(value)*100)&&
+       (!optionFor(unit)||Date.parse(restored.pending.created_at)+86400000>Date.now()))return restored
+    const previous=lastCode
+    try{
+      return await request('support',{amount:value,currency:unit})
+    }catch(e){
+      // A lost response can hide a successful insert. Read the status once, never replay the POST.
+      if(e.message!=='network'||current!==session)throw e
+      const {pending:item}=await request('support')
+      if(previous===undefined||!item?.code||item.code===previous||item.currency!==unit||
+         item.cents!==Math.round(Number(value)*100))throw e
+      return {pending:item}
+    }
   }
   async function login(coin){
     const verifier=b64(crypto.getRandomValues(new Uint8Array(32)))
     const challenge=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))))
     const start=await request('osu',{action:'begin',platform:'support',challenge})
-    save(key+'-oauth',{verifier,state:start.state,lang,currency,amount:amount(),coin,dollars:el('dollars').value})
+    save(key+'-oauth',{verifier,state:start.state,proxy:supportBase===api,lang,currency,amount:amount(),coin,dollars:el('dollars').value})
     const params=new URLSearchParams({client_id:start.id,redirect_uri:api+'osu',state:start.state,scope:'identify',
       response_type:'code',code_challenge_method:'S256',code_challenge:challenge})
     location.assign('https://osu.ppy.sh/oauth/authorize?'+params)
@@ -105,19 +152,22 @@
     el('sum').value=value||(rub?minimum:usdDefault)
   }
   el('quote').onclick=async()=>{
+    if(submitting)return
     const coin=document.querySelector('.coins [aria-pressed=true]').textContent
     const value=el('dollars').value.trim().replace(',','.')
     if(!/^[1-9]\d{0,12}(\.\d{1,2})?$/.test(value)||Number(value)<usdMinimum){
       el('quoteStatus').textContent=t.cryptoMin;return
     }
+    submitting=true
+    el('quoteStatus').textContent=''
     el('quote').disabled=true
     const current=session
     try{
       if(!session)return await login(coin)
-      const result=await request('support',{amount:value,currency:coin})
+      const result=await createOrder(value,coin)
       if(session===current){order(result.pending);el('named').click()}
-    }catch(e){el('quoteStatus').textContent=e.message==='login'?t.againLogin:t.problem}
-    finally{el('quote').disabled=false}
+    }catch(e){el('quoteStatus').textContent=failure(e,true)}
+    finally{submitting=false;el('quote').disabled=false;schedule()}
   }
   let deadline
   function schedule(){
@@ -126,17 +176,35 @@
     if(optionFor(pending.currency)&&Date.parse(pending.created_at)+86400000<=Date.now())return
     poll=setTimeout(()=>{polls++;check()},polls<20?15000:60000)
   }
+  const bankLink='https://t.tb.ru/pm_short/9gHJZhibO5'
+  const alertsLink='https://www.donationalerts.com/r/tohru1221'
+  function rubMethod(alerts){
+    if(pending?.currency!=='RUB'||pending.url!==bankLink)return
+    el('fundraiser').setAttribute('aria-pressed',String(!alerts))
+    el('rubAlerts').setAttribute('aria-pressed',String(alerts))
+    el('instruction').textContent=alerts?t.daRub:t.manual
+    el('pay').href=alerts?alertsLink:bankLink
+    el('pay').querySelector('span').textContent=alerts?t.daPay:(t.bank||t.pay)
+    el('copy').hidden=false
+    el('copy').querySelector('code').textContent=pending.code
+    el('copy').querySelector('span').textContent=t.copy
+  }
+  el('fundraiser').onclick=()=>rubMethod(false)
+  el('rubAlerts').onclick=()=>rubMethod(true)
   function order(item,active=false){
+    if(item&&!optionFor(item.currency)&&item.url!==(item.currency==='RUB'?bankLink:alertsLink))throw Error('provider')
     clearTimeout(deadline)
     clearTimeout(poll)
     revision++
     polls=0
     pending=item
+    if(item)lastCode=item.code
     el('thank').hidden=!active
     el('gift').hidden=!!item||active
     el('receipt').hidden=!item
+    el('rubChoice').hidden=item?.currency!=='RUB'
+    el('pay').removeAttribute('href')
     if(!item){
-      el('pay').removeAttribute('href')
       el('copy').querySelector('code').textContent=''
       return
     }
@@ -163,26 +231,29 @@
       notice(t.wait)
       return
     }
-    const rub=item.currency==='RUB'
-    const target=rub?'https://t.tb.ru/pm_short/9gHJZhibO5':'https://www.donationalerts.com/r/tohru1221'
-    if(item.url!==target)throw Error('provider')
-    el('pay').href=target
-    el('pay').querySelector('span').textContent=rub&&t.bank?t.bank:t.pay
-    el('total').textContent=money(item.cents,item.currency)+' · '+(rub?'Т‑Банк':'DonationAlerts')
-    el('instruction').textContent=(rub?t.manual:t.use)+' '+t.min+' '+money(item.minimum_cents,item.currency)+'.'
-    el('copy').querySelector('code').textContent=item.code
-    el('copy').querySelector('span').textContent=t.copy
+    el('total').textContent=money(item.cents,item.currency)
+    if(item.currency==='RUB')rubMethod(false)
+    else{
+      el('total').textContent+=' · DonationAlerts'
+      el('pay').href=alertsLink
+      el('pay').querySelector('span').textContent=t.pay
+      el('instruction').textContent=t.use+' '+t.min+' '+money(item.minimum_cents,item.currency)+'.'
+      el('copy').querySelector('code').textContent=item.code
+      el('copy').querySelector('span').textContent=t.copy
+    }
     notice(t.wait)
   }
   async function check(restore=false){
-    if(!session||checking||el('account').hidden||document.hidden)return
+    if(!session||checking||submitting||el('account').hidden||document.hidden)return
     clearTimeout(poll)
-    checking=true
+    checking=request('support')
     el('check').disabled=true
     const current=session,version=revision
     try{
-      const data=await request('support')
-      if(current!==session||version!==revision)return
+      const data=await checking
+      if(current!==session)return
+      lastCode=data.pending?.code||''
+      if(version!==revision||submitting)return
       if(data.pending){
         if(restore||pending?.code!==data.pending.code)order(data.pending)
         if(data.unavailable)notice(t.error)
@@ -199,7 +270,7 @@
       }
     }catch(e){
       if(e.message==='login'&&!session)notice(t.againLogin)
-      else if(session===current&&revision===version)notice(t.error)
+      else if(session===current&&revision===version)notice(failure(e))
     }finally{
       checking=false
       el('check').disabled=false
@@ -208,18 +279,25 @@
   }
   el('gift').onsubmit=async e=>{
     e.preventDefault()
+    if(submitting||pending||el('account').hidden||el('gift').hidden)return
     const value=amount()
     if(!/^[1-9]\d{0,12}(\.\d{1,2})?$/.test(value)||Number(value)<minimum){
       notice(t.min+' '+money(minimum*100,currency));el('sum').focus();return
     }
-    el('go').disabled=true
+    submitting=true
+    revision++
+    notice('')
+    for(const id of ['go','sum','usd','eur','rub'])el(id).disabled=true
     try{
       if(!session)return await login()
       const current=session
-      const result=await request('support',{amount:value,currency})
+      const result=await createOrder(value,currency)
       if(session===current)order(result.pending)
-    }catch(e){notice(e.message==='login'?t.againLogin:t.error)}
-    finally{el('go').disabled=el('sum').disabled}
+    }catch(e){notice(failure(e))}
+    finally{
+      submitting=false
+      for(const id of ['go','sum','usd','eur','rub'])el(id).disabled=false
+    }
   }
   el('usd').onclick=()=>select('USD')
   el('eur').onclick=()=>select('EUR')
@@ -243,6 +321,7 @@
       const flow=read(key+'-oauth')
       sessionStorage.removeItem(key+'-oauth')
       if(!flow||params.get('state')!==flow.state||!params.get('code'))throw Error('login')
+      if(flow.proxy===true)supportBase=api
       session=await request('osu',{action:'finish',state:flow.state,verifier:flow.verifier,code:params.get('code')})
       if(!session.session)throw Error('login')
       save(key,session)
@@ -258,5 +337,5 @@
       el('crypto').click();optionFor(draft.coin).click();el('dollars').value=draft.dollars
     }
   }
-  start().catch(()=>notice(t.againLogin))
+  start().catch(e=>notice(e.message==='network'||e.message==='limit'?failure(e):t.againLogin))
 })()
